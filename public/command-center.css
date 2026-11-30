@@ -1,0 +1,400 @@
+/* =====================================================================
+   COMMAND CENTER theme — office dashboard (index.html) and technician
+   portal (tech.html) only. Both pages put class="cc" on <html>; the owner
+   portal and pay page never load this file, so they keep their own look.
+
+   To re-brand for another business, change only the TOKENS block below.
+   ===================================================================== */
+
+/* ---------- TOKENS (High Desert: warm black + desert-gold glow) ---------- */
+html.cc {
+  --cc-bg: #0d0906;
+  --cc-bg-2: #160f0a;
+  --cc-panel: #17100b;
+  --cc-panel-hi: #24180f;
+  --cc-line: #3a2918;
+  --cc-line-2: #4e3820;
+  --cc-text: #efe3d3;
+  --cc-bright: #fff8ef;
+  --cc-dim: #b9a48c;
+  --cc-faint: #8a7560;
+  --cc-label: #d9a441;
+  --cc-glow: #e0b43a;
+  --cc-glow-rgb: 224, 180, 58;
+  --cc-on-glow: #1a1004;
+  --cc-ok: #4ade80;   --cc-ok-rgb: 74, 222, 128;
+  --cc-warn: #fb923c; --cc-warn-rgb: 251, 146, 60;
+  --cc-bad: #ef4444;  --cc-bad-rgb: 239, 68, 68;
+  --cc-violet: #c4b5fd; --cc-violet-rgb: 196, 181, 253;
+}
+
+/* ---------- Map the app's own variables onto the console palette ---------- */
+html.cc, html.cc[data-theme="dark"] {
+  --cc-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --bg: var(--cc-bg);
+  --card-bg: var(--cc-panel);
+  --border: var(--cc-line);
+  --border-strong: var(--cc-line-2);
+  --text: var(--cc-text);
+  --text-muted: var(--cc-dim);
+  --text-faint: var(--cc-faint);
+  --primary: var(--cc-glow);
+  --primary-dark: var(--cc-glow);
+  --accent: var(--cc-glow);
+  --sidebar-bg: var(--cc-bg-2);
+  --sidebar-bg-2: var(--cc-bg);
+  --sidebar-text: var(--cc-dim);
+  --sidebar-text-active: var(--cc-bright);
+  --sidebar-hover: rgba(var(--cc-glow-rgb), 0.06);
+  --sidebar-active: rgba(var(--cc-glow-rgb), 0.12);
+  --shadow-sm: 0 1px 0 rgba(255,255,255,0.02), 0 8px 24px -12px rgba(0,0,0,0.6);
+  --shadow-md: 0 18px 40px -16px rgba(0,0,0,0.75);
+  --radius: 12px;
+  --chart-in: var(--cc-ok);
+  --chart-out: var(--cc-glow);
+  color-scheme: dark;
+}
+html.cc body {
+  font-family: Inter, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background:
+    radial-gradient(1100px 420px at 75% -8%, rgba(var(--cc-glow-rgb), 0.10), transparent 60%),
+    radial-gradient(700px 300px at 0% 100%, rgba(var(--cc-glow-rgb), 0.05), transparent 70%),
+    var(--cc-bg);
+  background-attachment: fixed;
+  color: var(--cc-text);
+}
+html.cc ::selection { background: rgba(var(--cc-glow-rgb), 0.35); color: #fff; }
+html.cc * { scrollbar-color: var(--cc-line-2) transparent; }
+html.cc ::-webkit-scrollbar { width: 10px; height: 10px; }
+html.cc ::-webkit-scrollbar-thumb { background: var(--cc-line-2); border-radius: 10px; border: 2px solid var(--cc-bg); }
+html.cc ::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- Typography: mono labels & numbers ---------- */
+html.cc h1, html.cc h2 { color: var(--cc-bright); letter-spacing: -0.01em; }
+html.cc h3 { color: var(--cc-text); }
+html.cc .stat-label,
+html.cc .surface-subheading,
+html.cc .data-table th,
+html.cc .cal-daylabel,
+html.cc .gantt-daylabels,
+html.cc .budget-card-head .surface-subheading,
+html.cc .tech-card .tech-detail .label,
+html.cc .owner-summary-card .label {
+  font-family: var(--cc-mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--cc-label);
+}
+html.cc .stat-value,
+html.cc .budget-pl-profit, html.cc .budget-taxmini-amt, html.cc .budget-bar-amt, html.cc .budget-acct-bal,
+html.cc .budget-rcard-amt, html.cc .budget-table .num, html.cc .budget-tax-table td:last-child,
+html.cc .budget-due-list .amt, html.cc .cal-nav h2, html.cc .cal-daynum,
+html.cc .tech-card .tech-detail .value, html.cc .owner-summary-card .value,
+html.cc input[type="date"], html.cc input[type="time"], html.cc input[type="number"], html.cc input[type="month"] {
+  font-family: var(--cc-mono); font-variant-numeric: tabular-nums;
+}
+html.cc .stat-value { color: var(--cc-bright); font-weight: 700; letter-spacing: -0.02em; }
+
+/* ---------- Sidebar / top bar ---------- */
+html.cc .sidebar {
+  background: linear-gradient(180deg, var(--cc-bg-2), var(--cc-bg));
+  border-right: 1px solid var(--cc-line);
+}
+html.cc .sidebar-brand { border-bottom-color: var(--cc-line); }
+html.cc .brand-logo { box-shadow: 0 0 0 1px rgba(var(--cc-glow-rgb), .35), 0 0 18px rgba(var(--cc-glow-rgb), .45); }
+html.cc .sidebar-brand-name { font-size: 12.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--cc-bright); }
+html.cc .sidebar-brand-name small { font-family: var(--cc-mono); font-size: 9.5px; letter-spacing: 0.14em; color: var(--cc-label); }
+html.cc .surface-btn { color: var(--cc-dim); font-weight: 500; letter-spacing: .01em; }
+html.cc .surface-btn:hover { color: var(--cc-bright); background: rgba(var(--cc-glow-rgb), .06); }
+html.cc .surface-btn.active {
+  color: var(--cc-bright); font-weight: 600;
+  background: linear-gradient(90deg, rgba(var(--cc-glow-rgb), .18), rgba(var(--cc-glow-rgb), 0));
+  border-left-color: var(--cc-glow);
+  box-shadow: inset 0 0 0 1px rgba(var(--cc-glow-rgb), .10);
+}
+html.cc .surface-btn.active svg { stroke: var(--cc-glow); filter: drop-shadow(0 0 6px rgba(var(--cc-glow-rgb), .7)); }
+html.cc .sidebar-footer { border-top-color: var(--cc-line); }
+html.cc .sidebar-footer .btn.small { color: var(--cc-dim); border-color: var(--cc-line-2); background: transparent; }
+html.cc .sidebar-footer .btn.small:hover { color: var(--cc-bright); border-color: var(--cc-glow); background: rgba(var(--cc-glow-rgb), .08); }
+/* Command center is always dark — the light/dark switch isn't needed */
+html.cc #darkModeToggle { display: none !important; }
+
+/* ---------- Live status strip (added by command-center.js) ---------- */
+.cc-strip {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  font-family: var(--cc-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--cc-dim); padding: 0 0 14px; margin-bottom: 16px; border-bottom: 1px solid var(--cc-line);
+}
+.cc-live {
+  display: inline-flex; align-items: center; gap: 7px; color: var(--cc-ok); font-weight: 700;
+  border: 1px solid rgba(var(--cc-ok-rgb), .35); border-radius: 999px; padding: 3px 10px 3px 8px;
+  background: rgba(var(--cc-ok-rgb), .06);
+}
+.cc-live::before {
+  content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--cc-ok);
+  box-shadow: 0 0 10px var(--cc-ok); animation: ccPulse 1.6s ease-in-out infinite;
+}
+@keyframes ccPulse { 50% { opacity: .3; } }
+.cc-strip .cc-sys { display: inline-flex; gap: 6px; align-items: center; }
+.cc-strip .cc-sys b { color: var(--cc-text); font-weight: 600; }
+.cc-strip .cc-sys i { width: 6px; height: 6px; border-radius: 50%; background: var(--cc-ok); box-shadow: 0 0 6px var(--cc-ok); }
+.cc-strip .cc-sys i.warn { background: var(--cc-warn); box-shadow: 0 0 6px var(--cc-warn); }
+.cc-strip .cc-clock { margin-left: auto; color: var(--cc-text); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .cc-live::before { animation: none; } }
+
+/* ---------- Panels & cards ---------- */
+html.cc .stat-card,
+html.cc .profile-section,
+html.cc .tech-card,
+html.cc .attention-card,
+html.cc .budget-panel,
+html.cc .budget-col,
+html.cc .budget-bank,
+html.cc .budget-rcard,
+html.cc .portal-card,
+html.cc .job-card,
+html.cc .owner-summary-card {
+  background: linear-gradient(180deg, var(--cc-panel-hi), var(--cc-panel));
+  border: 1px solid var(--cc-line);
+  box-shadow: var(--shadow-sm);
+  border-radius: 12px;
+}
+html.cc .stat-card { position: relative; overflow: hidden; }
+html.cc .stat-card::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--cc-glow-rgb), .6), transparent);
+}
+html.cc .stat-card.stat-overdue .stat-value { color: var(--cc-warn); text-shadow: 0 0 14px rgba(var(--cc-warn-rgb), .35); }
+html.cc .tech-card:hover, html.cc .attention-card:hover { border-color: var(--cc-line-2); }
+html.cc .profile-section h3, html.cc .tech-group h3 { color: var(--cc-label); font-family: var(--cc-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+html.cc .profile-section .row, html.cc .bar-row .bar-label { color: var(--cc-text); }
+html.cc .profile-section .row span.label { color: var(--cc-faint); }
+html.cc .bar-row .bar-track { background: rgba(var(--cc-glow-rgb), .08); }
+
+/* AI briefing ("ripple") cards get a glowing hairline */
+html.cc .ripple-hairline {
+  background: linear-gradient(135deg, rgba(var(--cc-glow-rgb), .55), rgba(var(--cc-violet-rgb), .35), rgba(var(--cc-glow-rgb), .15)) !important;
+  border-radius: 14px; padding: 1px;
+}
+html.cc .ripple-briefing { background: linear-gradient(180deg, #1d140c, var(--cc-panel)) !important; border-radius: 13px; color: var(--cc-text); }
+html.cc .ripple-spark { stroke: var(--cc-glow); filter: drop-shadow(0 0 6px rgba(var(--cc-glow-rgb), .8)); }
+
+/* Attention / settled lists: coloured left rail glows */
+html.cc .attention-card { border-left-width: 3px; }
+html.cc .attention-card[data-kind] { box-shadow: var(--shadow-sm), inset 3px 0 12px -10px currentColor; }
+
+/* ---------- Buttons ---------- */
+html.cc .btn {
+  background: rgba(255,255,255,0.02); color: var(--cc-text); border: 1px solid var(--cc-line-2);
+  border-radius: 9px; font-weight: 600; transition: border-color .15s, box-shadow .15s, background .15s;
+}
+html.cc .btn:hover { background: rgba(var(--cc-glow-rgb), .07); border-color: rgba(var(--cc-glow-rgb), .6); color: var(--cc-bright); }
+html.cc .btn.primary {
+  background: linear-gradient(180deg, var(--cc-glow), color-mix(in srgb, var(--cc-glow) 70%, #000));
+  border-color: var(--cc-glow); color: var(--cc-on-glow);
+  box-shadow: 0 0 0 1px rgba(var(--cc-glow-rgb), .25), 0 6px 20px -6px rgba(var(--cc-glow-rgb), .65);
+}
+html.cc .btn.primary:hover { filter: brightness(1.08); color: var(--cc-on-glow); }
+html.cc .btn.danger { color: #fca5a5; border-color: rgba(var(--cc-bad-rgb), .45); }
+html.cc .btn.danger:hover { background: rgba(var(--cc-bad-rgb), .10); border-color: var(--cc-bad); color: #fecaca; }
+html.cc .btn:focus-visible, html.cc .tab-btn:focus-visible, html.cc .surface-btn:focus-visible {
+  outline: 2px solid var(--cc-glow); outline-offset: 2px;
+}
+html.cc .btn-close { color: var(--cc-dim); }
+
+/* ---------- Pills / inner nav ---------- */
+html.cc .inner-nav .tab-btn.inner {
+  font-family: var(--cc-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+  background: transparent; border: 1px solid var(--cc-line-2); color: var(--cc-dim);
+}
+html.cc .inner-nav .tab-btn.inner:hover { color: var(--cc-bright); border-color: rgba(var(--cc-glow-rgb), .55); }
+html.cc .inner-nav .tab-btn.inner.active {
+  background: rgba(var(--cc-glow-rgb), .14); border-color: var(--cc-glow); color: var(--cc-bright);
+  box-shadow: 0 0 14px -4px rgba(var(--cc-glow-rgb), .8);
+}
+
+/* ---------- Forms ---------- */
+html.cc input, html.cc select, html.cc textarea {
+  background: #0a0704; color: var(--cc-bright); border: 1px solid var(--cc-line-2); border-radius: 8px;
+}
+html.cc input::placeholder, html.cc textarea::placeholder { color: var(--cc-faint); }
+html.cc input:focus, html.cc select:focus, html.cc textarea:focus {
+  border-color: var(--cc-glow); box-shadow: 0 0 0 3px rgba(var(--cc-glow-rgb), .18);
+}
+html.cc label { color: var(--cc-dim); }
+
+/* ---------- Tables ---------- */
+html.cc .data-table { background: var(--cc-panel); border: 1px solid var(--cc-line); border-radius: 12px; }
+html.cc .data-table th { background: rgba(var(--cc-glow-rgb), .04); border-bottom: 1px solid var(--cc-line-2); }
+html.cc .data-table td { border-bottom-color: var(--cc-line); color: var(--cc-text); }
+html.cc .data-table tbody tr:hover { background: rgba(var(--cc-glow-rgb), .05); }
+html.cc .data-table tr.row-overdue td { background: rgba(var(--cc-warn-rgb), .07); }
+html.cc .data-table tr.invoice-group-row td { background: rgba(var(--cc-glow-rgb), .06); color: var(--cc-bright); }
+html.cc .empty-state { color: var(--cc-faint); font-family: var(--cc-mono); font-size: 12px; letter-spacing: .04em; }
+
+/* ---------- Status badges & chips ---------- */
+html.cc .badge {
+  font-family: var(--cc-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 6px; border: 1px solid transparent;
+}
+html.cc .badge.scheduled, html.cc .badge.sent { color: var(--cc-glow); background: rgba(var(--cc-glow-rgb), .12); border-color: rgba(var(--cc-glow-rgb), .3); }
+html.cc .badge.completed, html.cc .badge.paid { color: var(--cc-ok); background: rgba(var(--cc-ok-rgb), .12); border-color: rgba(var(--cc-ok-rgb), .3); }
+html.cc .badge.cancelled { color: #fca5a5; background: rgba(var(--cc-bad-rgb), .12); border-color: rgba(var(--cc-bad-rgb), .3); }
+html.cc .badge.draft { color: var(--cc-violet); background: rgba(var(--cc-violet-rgb), .12); border-color: rgba(var(--cc-violet-rgb), .3); }
+html.cc .badge.bundled { color: var(--cc-dim); background: rgba(255,255,255,.04); border-color: var(--cc-line-2); }
+html.cc .sentiment-pill.warm, html.cc .tech-clock-badge.in { background: rgba(var(--cc-ok-rgb), .14); color: var(--cc-ok); }
+html.cc .sentiment-pill.neutral { background: rgba(var(--cc-warn-rgb), .14); color: var(--cc-warn); }
+html.cc .sentiment-pill.cool { background: rgba(var(--cc-bad-rgb), .14); color: #fca5a5; }
+html.cc .tech-clock-badge.out { background: rgba(255,255,255,.04); color: var(--cc-faint); }
+html.cc .dose-chip { background: rgba(var(--cc-violet-rgb), .14); color: var(--cc-violet); }
+html.cc .portal-hint code, html.cc .budget-notice code { background: rgba(var(--cc-glow-rgb), .12); color: var(--cc-glow); }
+
+/* ---------- Calendars ---------- */
+html.cc .cal-cell { background: var(--cc-panel); border: 1px solid var(--cc-line); }
+html.cc .cal-cell:hover { border-color: var(--cc-line-2); }
+html.cc .cal-cell.other-month, html.cc .cal-cell.outside { background: transparent; opacity: .55; }
+html.cc .cal-daynum { color: var(--cc-text); }
+html.cc .cal-cell.today, html.cc .cal-cell.is-today {
+  border-color: var(--cc-glow); box-shadow: 0 0 0 1px rgba(var(--cc-glow-rgb), .4), 0 0 18px -6px rgba(var(--cc-glow-rgb), .9);
+}
+html.cc .cal-cell.today .cal-daynum, html.cc .cal-cell.is-today .cal-daynum { background: var(--cc-glow); color: var(--cc-on-glow); }
+html.cc .cal-cell .cal-appt-chip { background: rgba(var(--cc-glow-rgb), .12); color: var(--cc-bright); border-left-color: var(--cc-glow); }
+html.cc .cal-cell .cal-appt-chip.completed { background: rgba(var(--cc-ok-rgb), .12); color: #bbf7d0; border-left-color: var(--cc-ok); }
+html.cc .cal-cell .cal-appt-chip.cancelled { background: rgba(var(--cc-bad-rgb), .12); color: #fca5a5; border-left-color: var(--cc-bad); }
+
+/* ---------- Modals & drawer ---------- */
+html.cc .modal-overlay, html.cc .drawer-overlay { background: rgba(8, 5, 2, 0.72); backdrop-filter: blur(3px); }
+html.cc .modal, html.cc .drawer {
+  background: linear-gradient(180deg, #1e150d, var(--cc-bg-2));
+  border: 1px solid var(--cc-line-2);
+  box-shadow: 0 0 0 1px rgba(var(--cc-glow-rgb), .08), 0 30px 80px -20px rgba(0,0,0,.85);
+}
+html.cc .modal-header, html.cc .drawer-header { border-bottom-color: var(--cc-line); }
+html.cc .modal-header h2, html.cc .drawer-header h2 { font-family: var(--cc-mono); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--cc-bright); }
+
+/* ---------- Inline colours written into some screens' HTML ----------
+   A few screens set dark-slate text or pale backgrounds inline (designed for the old
+   light theme). Re-map them so nothing ends up dark-on-dark. */
+html.cc [style*="color:#33505c"], html.cc [style*="color: #33505c"],
+html.cc [style*="color:#46606b"], html.cc [style*="color: #46606b"],
+html.cc [style*="color:#5a7078"], html.cc [style*="color: #5a7078"],
+html.cc [style*="color:#5a6b73"], html.cc [style*="color: #5a6b73"] { color: var(--cc-dim) !important; }
+html.cc [style*="color:#7a8f97"], html.cc [style*="color: #7a8f97"],
+html.cc [style*="color:#9aa9ae"], html.cc [style*="color: #9aa9ae"] { color: var(--cc-faint) !important; }
+html.cc [style*="color:#256b32"], html.cc [style*="color: #256b32"] { color: var(--cc-ok) !important; }
+html.cc [style*="color:#a3382f"], html.cc [style*="color: #a3382f"] { color: #fca5a5 !important; }
+html.cc [style*="background:#f4f9fa"], html.cc [style*="background: #f4f9fa"],
+html.cc [style*="background:#f7fafb"], html.cc [style*="background: #f7fafb"] { background: rgba(var(--cc-glow-rgb), .05) !important; }
+html.cc [style*="background:#fef6f5"], html.cc [style*="background: #fef6f5"] { background: rgba(var(--cc-warn-rgb), .07) !important; }
+
+/* ---------- Budget tab fine-tuning ---------- */
+html.cc .budget-notice { background: rgba(var(--cc-glow-rgb), .07); border-color: rgba(var(--cc-glow-rgb), .25); color: var(--cc-text); }
+html.cc .budget-notice-test { background: rgba(var(--cc-violet-rgb), .08); border-color: rgba(var(--cc-violet-rgb), .3); }
+html.cc .budget-notice-warn { background: rgba(var(--cc-warn-rgb), .08); border-color: rgba(var(--cc-warn-rgb), .35); }
+html.cc .budget-view-btn { font-family: var(--cc-mono); font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; }
+html.cc .budget-view-btn.active { color: var(--cc-bright); border-bottom-color: var(--cc-glow); text-shadow: 0 0 10px rgba(var(--cc-glow-rgb), .6); }
+html.cc .budget-pl-profit { color: var(--cc-bright); }
+html.cc .budget-chart .b-in { filter: drop-shadow(0 0 4px rgba(var(--cc-ok-rgb), .5)); }
+html.cc .budget-chart .b-out { filter: drop-shadow(0 0 4px rgba(var(--cc-glow-rgb), .5)); }
+html.cc .budget-allclear { background: var(--cc-panel); border-color: var(--cc-line-2); }
+
+/* ---------- Phone layout (office) ---------- */
+@media (max-width: 860px) {
+  html.cc .sidebar { border-right: none; border-bottom: 1px solid var(--cc-line); }
+  html.cc .surface-nav { background: linear-gradient(180deg, var(--cc-bg-2), var(--cc-bg)); border-top: 1px solid var(--cc-line); }
+  html.cc .surface-btn { font-family: var(--cc-mono); font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; }
+  html.cc .surface-btn.active { background: rgba(var(--cc-glow-rgb), .12); box-shadow: none; }
+  html.cc .surface-btn.active { color: var(--cc-bright); text-shadow: 0 0 8px rgba(var(--cc-glow-rgb), .7); }
+  html.cc .inner-nav { background: rgba(13, 9, 6, 0.92); backdrop-filter: blur(6px); border-bottom-color: var(--cc-line); }
+  .cc-strip { font-size: 10px; gap: 10px; }
+  .cc-strip .cc-sys.optional { display: none; }
+}
+
+/* =====================================================================
+   TECHNICIAN PORTAL (tech.html). portal.css is shared with the owner
+   portal, so every rule here is scoped to html.cc.
+   ===================================================================== */
+html.cc .portal-app { background: transparent; }
+html.cc .portal-header {
+  background: linear-gradient(180deg, var(--cc-bg-2), rgba(13,9,6,.92));
+  border-bottom: 1px solid var(--cc-line); color: var(--cc-bright);
+  font-size: 15px; letter-spacing: .14em; text-transform: uppercase;
+  backdrop-filter: blur(6px);
+}
+html.cc .portal-header .btn.small { color: var(--cc-dim); border-color: var(--cc-line-2); background: transparent; letter-spacing: 0; text-transform: none; }
+html.cc .portal-header .btn.small:hover { color: var(--cc-bright); border-color: var(--cc-glow); }
+html.cc .portal-sub, html.cc .portal-card label, html.cc .calendar-form-row label, html.cc .job-photo-label { color: var(--cc-dim); }
+html.cc .portal-card h1 { color: var(--cc-bright); }
+html.cc .portal-error { background: rgba(var(--cc-bad-rgb), .12); color: #fecaca; border: 1px solid rgba(var(--cc-bad-rgb), .35); }
+
+html.cc .owner-tabs { border-bottom-color: var(--cc-line); }
+html.cc .owner-tab-btn { font-family: var(--cc-mono); font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--cc-dim); }
+html.cc .owner-tab-btn:hover { color: var(--cc-bright); }
+html.cc .owner-tab-btn.active { color: var(--cc-bright); border-bottom-color: var(--cc-glow); text-shadow: 0 0 10px rgba(var(--cc-glow-rgb), .6); }
+html.cc .owner-tab-btn .tab-count { background: var(--cc-glow); color: var(--cc-on-glow); }
+
+html.cc .job-card { position: relative; }
+html.cc .job-card .job-date { color: var(--cc-glow); font-family: var(--cc-mono); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; }
+html.cc .job-card .job-customer { color: var(--cc-bright); }
+html.cc .job-card .job-meta { color: var(--cc-dim); }
+html.cc .job-card .job-property-note { color: #fde68a; background: rgba(var(--cc-warn-rgb), .08); border-color: rgba(var(--cc-warn-rgb), .3); }
+html.cc .addon-chip { background: transparent; border-color: var(--cc-line-2); color: var(--cc-text); }
+html.cc .addon-chip:hover { background: rgba(var(--cc-glow-rgb), .07); border-color: rgba(var(--cc-glow-rgb), .55); }
+html.cc .addon-chip.added { background: rgba(var(--cc-glow-rgb), .16); border-color: var(--cc-glow); color: var(--cc-bright); box-shadow: 0 0 12px -4px rgba(var(--cc-glow-rgb), .9); }
+html.cc .owner-summary-card .value { color: var(--cc-bright); }
+html.cc #techCalGrid .cal-cell { background: var(--cc-panel); }
+
+@media (max-width: 640px) {
+  html.cc .owner-tabs { background: rgba(13, 9, 6, 0.94); backdrop-filter: blur(6px); }
+  html.cc .portal-header { font-size: 13.5px; }
+}
+
+/* =====================================================================
+   TODAY screen: number cards, dispatch queue (office)
+   ===================================================================== */
+.ops-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 16px 0 14px; }
+.ops-kpi {
+  position: relative; overflow: hidden; border-radius: 12px; padding: 13px 14px 12px;
+  background: linear-gradient(180deg, var(--cc-panel-hi), var(--cc-panel)); border: 1px solid var(--cc-line);
+}
+.ops-kpi::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(var(--cc-glow-rgb), .6), transparent); }
+.ops-kpi-v { font-family: var(--cc-mono); font-size: 27px; font-weight: 700; color: var(--cc-bright); margin: 6px 0 2px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.ops-kpi-d { font-family: var(--cc-mono); font-size: 10.5px; letter-spacing: .06em; color: var(--cc-dim); }
+.ops-kpi-d.ok { color: var(--cc-ok); }
+.ops-kpi-d.warn { color: var(--cc-warn); }
+.ops-kpi.is-warn .ops-kpi-v { color: var(--cc-warn); text-shadow: 0 0 14px rgba(var(--cc-warn-rgb), .35); }
+.ops-spark { position: absolute; right: 10px; bottom: 10px; filter: drop-shadow(0 0 4px rgba(var(--cc-glow-rgb), .45)); opacity: .95; }
+
+.ops-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ops-head { display: flex; justify-content: space-between; align-items: baseline; }
+.ops-head span { color: var(--cc-faint); }
+.ops-dispatch {
+  background: linear-gradient(180deg, var(--cc-panel-hi), var(--cc-panel)); border: 1px solid var(--cc-line); border-radius: 12px;
+  padding: 4px 14px;
+}
+.ops-job { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--cc-line); }
+.ops-job:first-child { border-top: none; }
+.ops-job-time { font-family: var(--cc-mono); font-size: 12px; color: var(--cc-dim); width: 50px; flex: 0 0 auto; }
+.ops-job-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cc-faint); flex: 0 0 auto; }
+.ops-job-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ops-job-main b { color: var(--cc-bright); font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ops-job-main small { color: var(--cc-dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ops-job-st {
+  font-family: var(--cc-mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 600;
+  padding: 3px 7px; border-radius: 5px; color: var(--cc-dim); background: rgba(255,255,255,.04); white-space: nowrap;
+}
+.ops-job.is-complete .ops-job-dot { background: var(--cc-ok); box-shadow: 0 0 8px var(--cc-ok); }
+.ops-job.is-complete .ops-job-st { color: var(--cc-ok); background: rgba(var(--cc-ok-rgb), .12); }
+.ops-job.is-complete .ops-job-main b { color: var(--cc-dim); }
+.ops-job.is-next .ops-job-dot { background: var(--cc-glow); box-shadow: 0 0 8px var(--cc-glow); animation: ccPulse 1.6s ease-in-out infinite; }
+.ops-job.is-next .ops-job-st { color: var(--cc-glow); background: rgba(var(--cc-glow-rgb), .12); }
+.ops-job.is-cancelled .ops-job-main b { text-decoration: line-through; color: var(--cc-faint); }
+.ops-job.is-cancelled .ops-job-st { color: #fca5a5; background: rgba(var(--cc-bad-rgb), .1); }
+html.cc .attention-empty { background: var(--cc-panel); border: 1px dashed var(--cc-line-2); color: var(--cc-faint); border-radius: 12px; }
+html.cc .team-chip { background: var(--cc-panel); border: 1px solid var(--cc-line); color: var(--cc-text); }
+html.cc .team-chip.clocked-in .dot { background: var(--cc-ok); box-shadow: 0 0 8px var(--cc-ok); }
+
+@media (max-width: 1100px) { .ops-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .ops-grid { grid-template-columns: minmax(0, 1fr); } .ops-col { min-width: 0; } }
+@media (max-width: 600px) { .ops-spark { position: static; display: block; margin-top: 8px; width: 100%; height: 22px; } }
+@media (max-width: 420px) { .ops-kpi-v { font-size: 22px; } }
+html.cc .owner-list-item { background: var(--cc-panel); border-color: var(--cc-line); color: var(--cc-text); }
+html.cc .owner-list-item:hover { border-color: var(--cc-line-2); }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="cc" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -8,6 +8,10 @@
 <link rel="stylesheet" href="/styles.css" />
 <link rel="stylesheet" href="/portal.css" />
 <link rel="stylesheet" href="/budget.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
+<link rel="stylesheet" href="/command-center.css" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 </head>
@@ -109,10 +113,20 @@
             </div>
           </div>
 
+          <div id="todayKpis" class="ops-kpis"></div>
+
           <div id="todayTeamStrip" class="team-strip"></div>
 
-          <h3 class="surface-subheading">Needs your attention</h3>
-          <div id="todayAttention" class="attention-list"></div>
+          <div class="ops-grid">
+            <div class="ops-col">
+              <h3 class="surface-subheading ops-head">Dispatch queue <span id="todayDispatchCount"></span></h3>
+              <div id="todayDispatch" class="ops-dispatch"></div>
+            </div>
+            <div class="ops-col">
+              <h3 class="surface-subheading ops-head">Needs your attention <span id="todayAttentionCount"></span></h3>
+              <div id="todayAttention" class="attention-list"></div>
+            </div>
+          </div>
         </section>
       </div>
 
@@ -839,5 +853,6 @@
 
   <script src="/app.js"></script>
   <script src="/budget.js"></script>
+  <script src="/command-center.js"></script>
 </body>
 </html>

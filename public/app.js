@@ -90,7 +90,8 @@ function applyTheme(theme) {
   const label = document.getElementById('darkModeToggleLabel');
   if (label) label.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
 }
-applyTheme(localStorage.getItem('cw-theme') || 'light');
+// The Command center theme (class="cc" on <html>) is always dark.
+applyTheme(document.documentElement.classList.contains('cc') ? 'dark' : (localStorage.getItem('cw-theme') || 'light'));
 document.getElementById('darkModeToggle').addEventListener('click', () => {
   const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
   localStorage.setItem('cw-theme', next);
@@ -168,12 +169,63 @@ async function loadTodaySurface() {
       `).join('')
     : '';
 
+  renderTodayKpis(data.kpis);
+  renderTodayDispatch(data.dispatch || []);
+  document.getElementById('todayAttentionCount').textContent = data.attention.length ? data.attention.length : '';
+
   todayAttentionById = {};
   data.attention.forEach((c) => { todayAttentionById[c.id] = c; });
   const attnEl = document.getElementById('todayAttention');
   attnEl.innerHTML = data.attention.length
     ? data.attention.map(renderAttentionCard).join('')
     : '<div class="attention-empty">Nothing needs attention right now — nice work.</div>';
+}
+
+// ---- Today: number cards with 14-day trend lines, and the dispatch queue ----
+function sparkline(values, color) {
+  const vals = (values || []).map(Number);
+  if (!vals.length || vals.every((v) => v === 0)) return '';
+  const w = 84, h = 28, max = Math.max(...vals, 1), min = Math.min(...vals, 0);
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1 || 1)) * w},${h - 3 - ((v - min) / (max - min || 1)) * (h - 6)}`).join(' ');
+  return `<svg class="ops-spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts}"/></svg>`;
+}
+
+function renderTodayKpis(k) {
+  const el = document.getElementById('todayKpis');
+  if (!k) { el.innerHTML = ''; return; }
+  const whole = (n) => '$' + Math.round(Number(n || 0)).toLocaleString('en-US');
+  el.innerHTML = `
+    <div class="ops-kpi"><div class="stat-label">Jobs today</div><div class="ops-kpi-v">${k.jobsToday}</div>
+      <div class="ops-kpi-d">${k.jobsDoneToday} done · ${Math.max(0, k.jobsToday - k.jobsDoneToday)} to go</div>${sparkline(k.series.jobs, 'var(--accent)')}</div>
+    <div class="ops-kpi"><div class="stat-label">Revenue this month</div><div class="ops-kpi-v">${whole(k.revenueMtd)}</div>
+      <div class="ops-kpi-d ok">Paid invoices</div>${sparkline(k.series.revenue, 'var(--cc-ok, #22c55e)')}</div>
+    <div class="ops-kpi"><div class="stat-label">Unpaid invoices</div><div class="ops-kpi-v">${whole(k.unpaidTotal)}</div>
+      <div class="ops-kpi-d ${k.unpaidCount ? 'warn' : ''}">${k.unpaidCount} open</div></div>
+    <div class="ops-kpi ${k.overdueJobs ? 'is-warn' : ''}"><div class="stat-label">Overdue jobs</div><div class="ops-kpi-v">${k.overdueJobs}</div>
+      <div class="ops-kpi-d ${k.overdueJobs ? 'warn' : 'ok'}">${k.overdueJobs ? 'Need attention' : 'All caught up'}</div></div>`;
+}
+
+function renderTodayDispatch(rows) {
+  const el = document.getElementById('todayDispatch');
+  document.getElementById('todayDispatchCount').textContent = rows.length ? `${rows.length} job${rows.length === 1 ? '' : 's'}` : '';
+  if (!rows.length) { el.innerHTML = '<div class="attention-empty">No jobs scheduled today.</div>'; return; }
+  const label = { complete: 'Complete', next: 'Next up', scheduled: 'Scheduled', cancelled: 'Cancelled' };
+  const fmtTime = (t) => {
+    if (!t) return '—';
+    const [h, m] = t.split(':').map(Number);
+    return `${((h + 11) % 12) + 1}:${String(m || 0).padStart(2, '0')}${h < 12 ? 'a' : 'p'}`;
+  };
+  el.innerHTML = rows.map((r) => `
+    <div class="ops-job is-${r.status}">
+      <span class="ops-job-time">${fmtTime(r.time)}</span>
+      <span class="ops-job-dot"></span>
+      <span class="ops-job-main"><b>${escapeHtmlText(r.customerName)}</b><small>${escapeHtmlText(r.technicianName)}${r.serviceType ? ' · ' + escapeHtmlText(r.serviceType) : ''}</small></span>
+      <span class="ops-job-st">${label[r.status] || r.status}</span>
+    </div>`).join('');
+}
+
+function escapeHtmlText(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 function renderAttentionCard(card) {

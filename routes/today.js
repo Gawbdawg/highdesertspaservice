@@ -153,12 +153,58 @@ router.get('/', async (req, res) => {
     newSignups: newSignups.map((o) => ({ name: o.name })),
   });
 
+  // ---- Numbers + dispatch queue for the Command center Today screen ----
+  const round2 = (n) => Math.round(Number(n || 0) * 100) / 100;
+  const days14 = [];
+  for (let i = 13; i >= 0; i--) days14.push(businessDateDaysAgo(i));
+  const paidOn = (inv) => (inv.paidAt ? businessDate(new Date(inv.paidAt)) : null);
+  const monthPrefix = today.slice(0, 7);
+  const paid = invoices.filter((i) => i.status === 'paid' && i.paidAt);
+  const revenueMtd = round2(paid.filter((i) => (paidOn(i) || '').startsWith(monthPrefix)).reduce((s, i) => s + Number(i.amount || 0), 0));
+  const openInvoices = invoices.filter((i) => i.status === 'sent');
+  const kpis = {
+    jobsToday: todaysJobs.length,
+    jobsDoneToday: todaysJobs.filter((a) => a.status === 'completed').length,
+    revenueMtd,
+    unpaidTotal: round2(openInvoices.reduce((s, i) => s + Number(i.amount || 0), 0)),
+    unpaidCount: openInvoices.length,
+    overdueJobs: overdueJobs.length,
+    // last 14 days, oldest first — little trend lines on each number card
+    series: {
+      jobs: days14.map((d) => appointments.filter((a) => a.date === d && a.status !== 'cancelled').length),
+      revenue: days14.map((d) => round2(paid.filter((i) => paidOn(i) === d).reduce((s, i) => s + Number(i.amount || 0), 0))),
+    },
+  };
+
+  // Today's jobs in time order. A clocked-in tech's first unfinished job is "next up".
+  const techById = Object.fromEntries(technicians.map((t) => [t.id, t]));
+  const clockedIn = new Set(timeEntries.filter((e) => !e.clockOutAt).map((e) => e.technicianId));
+  // Sort by actual time of day ("9:00" must come before "10:00"); jobs with no time go last.
+  const minutes = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : 24 * 60; };
+  const sortedToday = todaysJobs.slice().sort((a, b) => minutes(a.startTime) - minutes(b.startTime));
+  const nextUpIds = new Set();
+  technicians.forEach((t) => {
+    if (!clockedIn.has(t.id)) return;
+    const next = sortedToday.find((a) => a.technicianId === t.id && a.status === 'scheduled');
+    if (next) nextUpIds.add(next.id);
+  });
+  const dispatch = sortedToday.map((a) => ({
+    id: a.id,
+    time: a.startTime || '',
+    customerName: customerName(a.customerId),
+    technicianName: a.technicianId && techById[a.technicianId] ? techById[a.technicianId].name : 'Unassigned',
+    serviceType: a.serviceType || '',
+    status: a.status === 'completed' ? 'complete' : a.status === 'cancelled' ? 'cancelled' : nextUpIds.has(a.id) ? 'next' : 'scheduled',
+  }));
+
   res.json({
     date: today,
     jobCount: todaysJobs.length,
     briefing,
     attention,
     teamStatus,
+    kpis,
+    dispatch,
     aiConfigured: ai.isConfigured(),
   });
 });
