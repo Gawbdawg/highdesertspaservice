@@ -5,7 +5,7 @@
   "description": "Operations dashboard for High Desert Spa Service - scheduling, customers, invoicing, daily schedules.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "node --max-old-space-size=320 server.js",
     "dev": "node server.js",
     "send-schedule": "node scripts/send-weekly-schedule.js",
     "sync-calendars": "node scripts/sync-calendars.js",
