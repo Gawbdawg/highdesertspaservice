@@ -293,3 +293,11 @@ html[data-theme="dark"] .budget-taxmini-warn, html[data-theme="dark"] .budget-wa
   .bi-bill-amt { text-align: left; width: auto; flex: 1; }
   .bi-kpi-v { font-size: 20px; }
 }
+
+/* Review by store */
+.budget-review-modes { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
+.budget-store-count { width: 56px; flex: 0 0 auto; text-align: center; border-right: 1px solid var(--border); padding-right: 10px; display: flex; flex-direction: column; }
+.budget-store-count b { font-family: var(--cc-mono, ui-monospace, monospace); font-size: 20px; color: var(--cc-bright, var(--text)); line-height: 1.1; }
+.budget-store-count small { font-size: 10.5px; color: var(--text-faint); text-transform: uppercase; letter-spacing: .06em; }
+.budget-store .budget-rcard-amt { font-size: 13.5px; text-align: right; }
+@media (max-width: 640px) { .budget-store .budget-rcard-amt { font-size: 12px; } }

@@ -169,6 +169,20 @@ router.get('/review', (req, res) => {
   res.json(budget.reviewQueue());
 });
 
+router.get('/review/groups', (req, res) => {
+  res.json(budget.reviewGroups());
+});
+
+router.post('/review/group', (req, res) => {
+  const { key, category, use, remember } = req.body || {};
+  if (!key) return res.status(400).json({ error: 'key is required' });
+  try {
+    res.json(budget.reviewGroup(String(key), { category, use, remember: remember !== false }));
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
 router.post('/review/mark', (req, res) => {
   res.json({ marked: budget.markReviewed((req.body && req.body.ids) || []) });
 });

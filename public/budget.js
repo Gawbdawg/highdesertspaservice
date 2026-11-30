@@ -315,8 +315,84 @@
 
   // ---------- Review inbox ----------
 
+  // ---- Review by store: one decision per store for big backlogs ----
+  function reviewMode() {
+    if (B.reviewMode) return B.reviewMode;
+    return B.review.count > 30 ? 'store' : 'one';
+  }
+
+  async function renderReviewByStore() {
+    const box = $('budgetReviewList');
+    box.innerHTML = '<div class="empty-state">Grouping by store…</div>';
+    let g;
+    try { g = await api('/api/budget/review/groups'); } catch (e) { box.innerHTML = `<div class="empty-state">Could not load: ${esc(e.message)}</div>`; return; }
+    $('budgetReviewModeHint').textContent = `${g.transactions} transactions from ${g.stores} store${g.stores === 1 ? '' : 's'} · one tap sorts every charge from a store and remembers it`;
+    if (!g.groups.length) { renderReviewOneByOne(); return; }
+    box.innerHTML = g.groups.map((s) => {
+      const withYear = (d) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
+      const sameYear = s.firstDate.slice(0, 4) === s.lastDate.slice(0, 4);
+      const range = s.firstDate === s.lastDate ? withYear(s.firstDate)
+        : sameYear ? `${shortDate(s.firstDate)} – ${withYear(s.lastDate)}` : `${withYear(s.firstDate)} – ${withYear(s.lastDate)}`;
+      const total = [s.moneyOut ? money(s.moneyOut) + ' out' : '', s.moneyIn ? '+' + money(s.moneyIn) + ' in' : ''].filter(Boolean).join(' · ');
+      return `<div class="budget-rcard budget-store" data-store="${esc(s.key)}">
+        <div class="budget-rcard-main">
+          <div class="budget-store-count"><b>${s.count}</b><small>charge${s.count === 1 ? '' : 's'}</small></div>
+          <div class="budget-rcard-desc">
+            <div class="budget-desc-main">${esc(s.name)}</div>
+            <div class="budget-desc-sub">${esc(range)}${(() => { const d = s.sample.map((x) => x.description).filter((v, i, a) => v && v !== s.name && a.indexOf(v) === i).slice(0, 2).join(' / '); return d ? ' · ' + esc(d) : ''; })()}</div>
+          </div>
+          <div class="budget-rcard-amt ${s.moneyIn > s.moneyOut ? 'budget-in' : ''}">${esc(total)}</div>
+        </div>
+        <div class="budget-rcard-actions">
+          <select class="budget-cat-select" data-store-cat aria-label="Category for all ${esc(s.name)} charges">${categoryOptions(s.category)}</select>
+          <div class="budget-rcard-btns">
+            ${s.kind === 'transfer'
+              ? '<button class="btn budget-big" data-store-use="business">Confirm transfers</button>'
+              : '<button class="btn budget-big biz" data-store-use="business">All business</button><button class="btn budget-big pers" data-store-use="personal">All personal</button>'}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  async function applyStore(card, use) {
+    const key = card.dataset.store;
+    const category = card.querySelector('[data-store-cat]').value;
+    card.classList.add('leaving');
+    try {
+      await api('/api/budget/review/group', { method: 'POST', body: JSON.stringify({ key, category, use, remember: true }) });
+      B.review = await api('/api/budget/review');
+      setTimeout(() => card.remove(), 180);
+      renderReviewBadge();
+      $('budgetReviewTitle').textContent = B.review.count ? `${B.review.count} transaction${B.review.count === 1 ? '' : 's'} to review` : 'You’re all caught up';
+      const left = document.querySelectorAll('[data-store]:not(.leaving)').length;
+      $('budgetReviewModeHint').textContent = `${B.review.count} transactions from ${left} store${left === 1 ? '' : 's'} left · one tap sorts every charge from a store and remembers it`;
+      if (!B.review.count) renderReview();
+      refreshSummary().catch(() => {});
+      loadTransactions();
+    } catch (err) {
+      card.classList.remove('leaving');
+      alert('Could not save: ' + err.message);
+    }
+  }
+
   function renderReview() {
     renderReviewBadge();
+    const modes = $('budgetReviewModes');
+    modes.hidden = B.review.count < 2;
+    const mode = reviewMode();
+    document.querySelectorAll('[data-review-mode]').forEach((b) => b.classList.toggle('on', b.dataset.reviewMode === mode));
+    $('budgetReviewModeHint').textContent = '';
+    if (mode === 'store' && B.review.count) {
+      $('budgetReviewTitle').textContent = `${B.review.count} transactions to review`;
+      $('budgetAcceptAllBtn').hidden = true;
+      renderReviewByStore();
+      return;
+    }
+    renderReviewOneByOne();
+  }
+
+  function renderReviewOneByOne() {
     const list = B.review.transactions;
     const accounts = Object.fromEntries(B.status.accounts.map((a) => [a.id, a]));
     $('budgetReviewTitle').textContent = list.length
@@ -611,6 +687,10 @@
   });
 
   document.addEventListener('click', async (e) => {
+    const modeBtn = e.target.closest('[data-review-mode]');
+    if (modeBtn) { B.reviewMode = modeBtn.dataset.reviewMode; renderReview(); return; }
+    const storeBtn = e.target.closest('[data-store-use]');
+    if (storeBtn) { applyStore(storeBtn.closest('[data-store]'), storeBtn.dataset.storeUse); return; }
     const viewBtn = e.target.closest('[data-budget-view]');
     if (viewBtn) { showView(viewBtn.dataset.budgetView); return; }
     const goto = e.target.closest('[data-goto-view]');
