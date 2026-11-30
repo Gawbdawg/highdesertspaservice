@@ -96,7 +96,13 @@ router.delete('/connections/:id', async (req, res) => {
 });
 
 router.put('/accounts/:id', (req, res) => {
-  const name = String((req.body && req.body.name) || '').trim();
+  const body = req.body || {};
+  if (body.businessOnly !== undefined) {
+    const result = budget.setAccountBusinessOnly(req.params.id, !!body.businessOnly);
+    if (!result) return res.status(404).json({ error: 'Account not found' });
+    return res.json(result);
+  }
+  const name = String(body.name || '').trim();
   if (!name) return res.status(400).json({ error: 'name is required' });
   const updated = store.update('bankAccounts', req.params.id, { name: name.slice(0, 80) });
   if (!updated) return res.status(404).json({ error: 'Account not found' });

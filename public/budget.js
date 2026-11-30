@@ -558,6 +558,10 @@
     }).join('');
   }
 
+  function bizOnlyToggle(a) {
+    return `<label class="budget-bizonly" title="Every transaction from this account is business"><input type="checkbox" data-bizonly="${a.id}" ${a.businessOnly ? 'checked' : ''} /> Business only</label>`;
+  }
+
   function renderAccounts() {
     const s = B.status;
     const byConn = {};
@@ -574,7 +578,7 @@
         </div>
         ${(byConn[c.id] || []).map((a) => `
           <div class="budget-acct">
-            <span>${esc(a.name)}${a.mask ? ` <span class="mask">••${esc(a.mask)}</span>` : ''}</span>
+            <span>${esc(a.name)}${a.mask ? ` <span class="mask">••${esc(a.mask)}</span>` : ''}${bizOnlyToggle(a)}</span>
             <span class="budget-acct-bal">${a.balance === null || a.balance === undefined ? '' : money(a.balance)}</span>
           </div>`).join('')}
       </div>`).join('');
@@ -582,7 +586,7 @@
     if (loose.length) {
       html += `<div class="budget-bank"><div class="budget-bank-head"><div><strong>Imported &amp; past accounts</strong></div></div>
         ${loose.map((a) => `<div class="budget-acct">
-          <span>${esc(a.name)}${a.mask ? ` <span class="mask">••${esc(a.mask)}</span>` : ''} <span class="budget-acct-src">${a.source === 'csv' ? 'CSV' : 'disconnected'}</span></span>
+          <span>${esc(a.name)}${a.mask ? ` <span class="mask">••${esc(a.mask)}</span>` : ''} <span class="budget-acct-src">${a.source === 'csv' ? 'CSV' : 'disconnected'}</span>${bizOnlyToggle(a)}</span>
           <span><button class="btn small danger" data-budget-delete-acct="${a.id}">Remove</button></span>
         </div>`).join('')}</div>`;
     }
@@ -648,6 +652,24 @@
   }
 
   document.addEventListener('change', async (e) => {
+    const biz = e.target.closest('[data-bizonly]');
+    if (biz) {
+      const on = biz.checked;
+      const a = B.status.accounts.find((x) => x.id === Number(biz.dataset.bizonly));
+      if (on && !confirm(`Mark “${a ? a.name : 'this account'}” as business only?\n\nEvery transaction from it (now and in future) will be treated as Business, so you won’t need to confirm Business/Personal for it. You can still change any single transaction later.`)) { biz.checked = false; return; }
+      biz.disabled = true;
+      try {
+        const res = await api(`/api/budget/accounts/${biz.dataset.bizonly}`, { method: 'PUT', body: JSON.stringify({ businessOnly: on }) });
+        await loadBudgetTab();
+        if (on) alert(`Done. ${res.marked} transaction${res.marked === 1 ? '' : 's'} marked Business.` + (res.stillToCategorize ? `\n${res.stillToCategorize} still need a category and stay in Review.` : ''));
+      } catch (err) {
+        biz.checked = !on;
+        alert('Could not save: ' + err.message);
+      } finally {
+        biz.disabled = false;
+      }
+      return;
+    }
     const reviewCat = e.target.closest('[data-review-cat]');
     if (reviewCat) {
       const id = Number(reviewCat.dataset.reviewCat);
