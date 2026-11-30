@@ -474,7 +474,8 @@ function renderServiceSetup() {
 }
 
 function todayStr() {
-  return new Date().toISOString().slice(0, 10);
+  // Oregon date — toISOString() is UTC and flips to tomorrow at 4-5 PM Pacific.
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 }
 
 async function saveServiceSetup() {
@@ -540,7 +541,7 @@ async function loadOverview() {
     api('/api/owner/service-requests'),
     api('/api/owner/bookings'),
   ]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayStr();
 
   const nextVisit = visits.find((v) => v.date >= today && v.status === 'scheduled');
   const pendingCount = requests.filter((r) => r.status === 'pending').length;
@@ -855,7 +856,7 @@ async function loadVisits() {
     el.innerHTML = '<div class="empty-state">No services on the calendar yet.</div>';
     return;
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayStr();
   el.innerHTML = visits.map((v) => `
     <div class="owner-list-item" style="align-items:flex-start; flex-direction:column;">
       <div style="width:100%;">
@@ -939,7 +940,7 @@ window.moveVisit = (apptId, dateStr, startTime) => {
     ? 'This service is less than 24 hours away. Our cancellation policy also applies to last-minute moves — a fee of half the service price will be charged.'
     : "Pick a new date for this service — it's more than 24 hours away, so there's no fee.";
   const dateInput = document.getElementById('moveVisitDate');
-  dateInput.min = new Date().toISOString().slice(0, 10);
+  dateInput.min = todayStr();
   dateInput.value = '';
   document.getElementById('moveVisitOverlay').classList.remove('hidden');
 };

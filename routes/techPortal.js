@@ -8,6 +8,7 @@ const { savePhoto, deletePhoto } = require('../lib/uploads');
 const { syncInvoiceForCompletedAppointment } = require('../lib/autoInvoice');
 const { notifyOwnerJobCompleted } = require('../lib/jobCompletionEmail');
 const chemistry = require('../lib/chemistry');
+const { businessDate, businessDateDaysAgo } = require('../lib/timezone');
 const router = express.Router();
 
 router.use(requireTechAuth);
@@ -120,7 +121,7 @@ router.get('/appointments', (req, res) => {
   } else if (req.query.all === '1') {
     // no date filter — the calendar paginates by month client-side
   } else {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = businessDate();
     appts = appts.filter((a) => a.date >= today && a.status !== 'cancelled');
   }
 
@@ -296,7 +297,7 @@ router.delete('/appointments/:id/photos/:photoId', (req, res) => {
 // left out, same as the default schedule view.
 router.post('/optimize-route', async (req, res) => {
   const technicianId = req.session.technicianId;
-  const date = req.body.date || new Date().toISOString().slice(0, 10);
+  const date = req.body.date || businessDate();
   const address = (req.body.address || '').trim();
   if (!address) return res.status(400).json({ error: 'Enter the address you\'re starting from.' });
 
@@ -333,9 +334,7 @@ router.post('/optimize-route', async (req, res) => {
 router.get('/time-entries', (req, res) => {
   const technicianId = req.session.technicianId;
   const days = Number(req.query.days) || 30;
-  const cutoff = new Date();
-  cutoff.setDate(cutoff.getDate() - days);
-  const cutoffStr = cutoff.toISOString().slice(0, 10);
+  const cutoffStr = businessDateDaysAgo(days);
 
   const entries = store.getAll('timeEntries')
     .filter((e) => e.technicianId === technicianId && e.date >= cutoffStr)
@@ -373,7 +372,7 @@ router.post('/clock-in', (req, res) => {
   if (already) return res.status(400).json({ error: "You're already clocked in — clock out first." });
 
   const now = new Date();
-  const date = now.toISOString().slice(0, 10);
+  const date = businessDate(now);
   const isFirstOfDay = !store.getAll('timeEntries').some((e) => e.technicianId === technicianId && e.date === date);
 
   const entry = store.create('timeEntries', {

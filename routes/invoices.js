@@ -10,6 +10,7 @@ const { resyncAllDraftInvoices } = require('../lib/autoInvoice');
 const { sendPaymentReceipt, propertyReference } = require('../lib/receipt');
 const { buildInvoicePdf, pdfDocToBuffer } = require('../lib/invoicePdf');
 const stripe = require('../lib/stripeClient');
+const { businessDate, businessDateDaysAgo } = require('../lib/timezone');
 const router = express.Router();
 
 function money(n) {
@@ -149,7 +150,7 @@ router.post('/', (req, res) => {
     customerId: Number(customerId),
     appointmentId: appointmentId ? Number(appointmentId) : null,
     amount: Number(amount),
-    issuedDate: issuedDate || new Date().toISOString().slice(0, 10),
+    issuedDate: issuedDate || businessDate(),
     dueDate: dueDate || '',
     status: status || 'draft',
     notes: notes || '',

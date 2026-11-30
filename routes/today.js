@@ -1,10 +1,11 @@
 const express = require('express');
 const store = require('../lib/store');
 const ai = require('../lib/ai');
+const { businessDate, businessDateDaysAgo } = require('../lib/timezone');
 const router = express.Router();
 
 function todayStr() {
-  return new Date().toISOString().slice(0, 10);
+  return businessDate();
 }
 
 function daysBetween(a, b) {
@@ -70,7 +71,7 @@ router.get('/', async (req, res) => {
 
   const newSignups = owners.filter((o) => {
     if (o.signupSource !== 'self' || !o.createdAt) return false;
-    return daysBetween(o.createdAt.slice(0, 10), today) <= 7;
+    return daysBetween(businessDate(new Date(o.createdAt)), today) <= 7;
   });
 
   const pendingRequests = serviceRequests
@@ -113,7 +114,7 @@ router.get('/', async (req, res) => {
     id: `signup_${o.id}`,
     kind: 'new_signup',
     title: `${o.name} — new owner sign-up`,
-    subtitle: `Created their own account ${o.createdAt.slice(0, 10)}`,
+    subtitle: `Created their own account ${businessDate(new Date(o.createdAt))}`,
     ownerId: o.id,
     actionLabel: 'View owner',
   }));

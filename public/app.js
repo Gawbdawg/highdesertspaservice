@@ -1,7 +1,9 @@
 const state = { customers: [], owners: [], technicians: [], appointments: [], invoices: [], services: [], addons: [], serviceRequests: [], monthlyPending: [] };
 
+// The business's date in Oregon. (toISOString() is the UTC date, which flips to
+// tomorrow at 4-5 PM Pacific.)
 function todayStr() {
-  return new Date().toISOString().slice(0, 10);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 }
 
 async function api(path, opts = {}) {

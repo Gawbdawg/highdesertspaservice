@@ -5,6 +5,7 @@ const store = require('../lib/store');
 const budget = require('../lib/budget');
 const plaid = require('../lib/plaidClient');
 const secretBox = require('../lib/secretBox');
+const { businessDate } = require('../lib/timezone');
 
 const router = express.Router();
 
@@ -150,7 +151,7 @@ router.put('/transactions/:id', (req, res) => {
 });
 
 router.get('/summary', (req, res) => {
-  const month = /^\d{4}-\d{2}$/.test(req.query.month || '') ? req.query.month : new Date().toISOString().slice(0, 7);
+  const month = /^\d{4}-\d{2}$/.test(req.query.month || '') ? req.query.month : businessDate().slice(0, 7);
   res.json(budget.summary(month));
 });
 
@@ -173,14 +174,14 @@ router.post('/review/mark', (req, res) => {
 });
 
 router.get('/trends', (req, res) => {
-  const end = /^\d{4}-\d{2}$/.test(req.query.month || '') ? req.query.month : new Date().toISOString().slice(0, 7);
+  const end = /^\d{4}-\d{2}$/.test(req.query.month || '') ? req.query.month : businessDate().slice(0, 7);
   const count = Math.min(24, Math.max(1, Number(req.query.months) || 12));
   res.json(budget.trends(end, count));
 });
 
 function localToday() {
   // The business is in Oregon; use Pacific time so "today" flips at local midnight.
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+  return businessDate();
 }
 
 router.get('/tax', (req, res) => {

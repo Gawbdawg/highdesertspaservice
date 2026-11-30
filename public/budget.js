@@ -6,7 +6,7 @@
     status: null,
     summary: null,
     txns: [],
-    month: new Date().toISOString().slice(0, 7),
+    month: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7),
     loading: false,
     view: 'dashboard',
     trends: [],

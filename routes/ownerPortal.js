@@ -7,7 +7,7 @@ const { geocodeAddress } = require('../lib/geocode');
 const { previewFrequencyPricing, maybeCreateCancellationFeeInvoice } = require('../lib/autoInvoice');
 const { notifyAdminNewServiceRequest } = require('../lib/notifications');
 const { generateRecurringSeries } = require('../lib/scheduleFromFrequency');
-const { businessTimeToUtc } = require('../lib/timezone');
+const { businessTimeToUtc, businessDate, businessDateDaysAgo } = require('../lib/timezone');
 const stripe = require('../lib/stripeClient');
 const ai = require('../lib/ai');
 const router = express.Router();
@@ -126,7 +126,7 @@ router.get('/briefing', async (req, res) => {
   const myPropertyIds = store.getAll('customers')
     .filter((c) => c.ownerId === req.session.ownerId)
     .map((c) => c.id);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessDate();
   const appts = store.getAll('appointments').filter((a) => myPropertyIds.includes(a.customerId));
 
   const nextVisit = appts
@@ -389,7 +389,7 @@ router.get('/properties/:id/service-setup', (req, res) => {
     return res.json({ available: false, reason: 'no-service' });
   }
   const pricing = previewFrequencyPricing(service, req.session.ownerId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessDate();
   const hasUpcoming = store.getAll('appointments')
     .some((a) => a.customerId === property.id && a.status === 'scheduled' && a.date >= today);
   res.json({
@@ -424,7 +424,7 @@ router.post('/properties/:id/schedule-service', (req, res) => {
   if (!startDate) {
     return res.status(400).json({ error: 'Pick a start date.' });
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessDate();
   const hasUpcoming = store.getAll('appointments')
     .some((a) => a.customerId === property.id && a.status === 'scheduled' && a.date >= today);
   if (hasUpcoming) {
@@ -466,7 +466,7 @@ router.put('/properties/:id/service-frequency', (req, res) => {
   if (!startDate) {
     return res.status(400).json({ error: 'Pick a start date.' });
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessDate();
   const toRemove = store.getAll('appointments')
     .filter((a) => a.customerId === property.id && a.status === 'scheduled' && a.date >= today);
   toRemove.forEach((a) => store.remove('appointments', a.id));
@@ -493,9 +493,7 @@ router.get('/appointments', (req, res) => {
     .map((c) => c.id);
   let appts = store.getAll('appointments').filter((a) => myPropertyIds.includes(a.customerId) && a.status !== 'cancelled');
   if (!req.query.all) {
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - 30);
-    const cutoffStr = cutoff.toISOString().slice(0, 10);
+    const cutoffStr = businessDateDaysAgo(30);
     appts = appts.filter((a) => a.date >= cutoffStr);
   }
   const enriched = appts
@@ -594,7 +592,7 @@ router.post('/appointments/:id/move', (req, res) => {
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return res.status(400).json({ error: 'A valid new date is required' });
   }
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = businessDate();
   if (date < todayStr) {
     return res.status(400).json({ error: 'New date cannot be in the past' });
   }

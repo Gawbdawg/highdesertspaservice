@@ -3,6 +3,7 @@ const store = require('../lib/store');
 const { hashPassword, sanitizeTechnician } = require('../lib/auth');
 const { summarizeByDay } = require('../lib/timesheet');
 const ai = require('../lib/ai');
+const { businessDate, businessDateDaysAgo } = require('../lib/timezone');
 const router = express.Router();
 
 // Attaches this technician's own upcoming self-blocked days (see routes/techPortal.js
@@ -10,7 +11,7 @@ const router = express.Router();
 // without a separate page — today-forward only, since past blocked days aren't
 // actionable for anyone.
 function withUpcomingTimeOff(tech) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessDate();
   const timeOff = store.getAll('techTimeOff')
     .filter((t) => t.technicianId === tech.id && t.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -26,8 +27,8 @@ router.get('/', (req, res) => {
 // pulse sentence up top. Registered before the /:id routes below but never collides —
 // there's no GET /:id here, only PUT/DELETE, so this static path is unambiguous.
 router.get('/pulse', async (req, res) => {
-  const today = new Date().toISOString().slice(0, 10);
-  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+  const today = businessDate();
+  const weekAgo = businessDateDaysAgo(7);
   const technicians = store.getAll('technicians');
   const appointments = store.getAll('appointments');
   const timeEntries = store.getAll('timeEntries').filter((e) => e.date >= weekAgo && e.date <= today);
