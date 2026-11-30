@@ -97,10 +97,15 @@ router.delete('/connections/:id', async (req, res) => {
 
 router.put('/accounts/:id', (req, res) => {
   const body = req.body || {};
-  if (body.businessOnly !== undefined) {
-    const result = budget.setAccountBusinessOnly(req.params.id, !!body.businessOnly);
-    if (!result) return res.status(404).json({ error: 'Account not found' });
-    return res.json(result);
+  if (body.accountUse !== undefined || body.businessOnly !== undefined) {
+    const use = body.accountUse !== undefined ? String(body.accountUse) : (body.businessOnly ? 'business' : 'mixed');
+    try {
+      const result = budget.setAccountUse(req.params.id, use);
+      if (!result) return res.status(404).json({ error: 'Account not found' });
+      return res.json(result);
+    } catch (e) {
+      return fail(res, e);
+    }
   }
   const name = String(body.name || '').trim();
   if (!name) return res.status(400).json({ error: 'name is required' });

@@ -559,7 +559,13 @@
   }
 
   function bizOnlyToggle(a) {
-    return `<label class="budget-bizonly" title="Every transaction from this account is business"><input type="checkbox" data-bizonly="${a.id}" ${a.businessOnly ? 'checked' : ''} /> Business only</label>`;
+    const use = a.accountUse || (a.businessOnly ? 'business' : 'mixed');
+    return `<label class="budget-bizonly" title="Is this account used for the business, personal spending, or both?">
+      <select data-acct-use="${a.id}" aria-label="How ${esc(a.name)} is used">
+        <option value="mixed" ${use === 'mixed' ? 'selected' : ''}>Mixed · ask me</option>
+        <option value="business" ${use === 'business' ? 'selected' : ''}>All business</option>
+        <option value="personal" ${use === 'personal' ? 'selected' : ''}>All personal</option>
+      </select></label>`;
   }
 
   function renderAccounts() {
@@ -652,21 +658,28 @@
   }
 
   document.addEventListener('change', async (e) => {
-    const biz = e.target.closest('[data-bizonly]');
-    if (biz) {
-      const on = biz.checked;
-      const a = B.status.accounts.find((x) => x.id === Number(biz.dataset.bizonly));
-      if (on && !confirm(`Mark “${a ? a.name : 'this account'}” as business only?\n\nEvery transaction from it (now and in future) will be treated as Business, so you won’t need to confirm Business/Personal for it. You can still change any single transaction later.`)) { biz.checked = false; return; }
-      biz.disabled = true;
+    const acctSel = e.target.closest('[data-acct-use]');
+    if (acctSel) {
+      const use = acctSel.value;
+      const a = B.status.accounts.find((x) => x.id === Number(acctSel.dataset.acctUse));
+      const prev = (a && (a.accountUse || (a.businessOnly ? 'business' : 'mixed'))) || 'mixed';
+      const name = a ? a.name : 'this account';
+      const msg = use === 'business'
+        ? `Treat “${name}” as a business account?\n\nEvery transaction from it (now and in future) will be Business, so you won’t be asked Business or Personal for it. You can still change any single transaction later.`
+        : use === 'personal'
+          ? `Treat “${name}” as a personal account?\n\nEvery transaction from it (now and in future) will be Personal: it won’t count toward business income, expenses, budgets or taxes, and won’t appear in Review. You can still change any single transaction later.`
+          : `Set “${name}” back to Mixed?\n\nNew transactions from it will be asked Business or Personal again. Ones already sorted stay as they are.`;
+      if (!confirm(msg)) { acctSel.value = prev; return; }
+      acctSel.disabled = true;
       try {
-        const res = await api(`/api/budget/accounts/${biz.dataset.bizonly}`, { method: 'PUT', body: JSON.stringify({ businessOnly: on }) });
+        const res = await api(`/api/budget/accounts/${acctSel.dataset.acctUse}`, { method: 'PUT', body: JSON.stringify({ accountUse: use }) });
         await loadBudgetTab();
-        if (on) alert(`Done. ${res.marked} transaction${res.marked === 1 ? '' : 's'} marked Business.` + (res.stillToCategorize ? `\n${res.stillToCategorize} still need a category and stay in Review.` : ''));
+        if (use !== 'mixed') alert(`Done. ${res.marked} transaction${res.marked === 1 ? '' : 's'} marked ${use === 'business' ? 'Business' : 'Personal'}.` + (res.stillToCategorize ? `\n${res.stillToCategorize} still need a category and stay in Review.` : ''));
       } catch (err) {
-        biz.checked = !on;
+        acctSel.value = prev;
         alert('Could not save: ' + err.message);
       } finally {
-        biz.disabled = false;
+        acctSel.disabled = false;
       }
       return;
     }
