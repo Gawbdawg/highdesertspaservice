@@ -301,7 +301,7 @@
           <div id="moneySettled" class="settled-list"></div>
         </section>
 
-        <!-- Budget tracker: bank transactions, categories, monthly budgets (public/budget.js) -->
+        <!-- Budget tracker (public/budget.js): QuickBooks Self-Employed-style views -->
         <section id="tab-budget" class="tab-panel">
           <div class="panel-header">
             <h1>Budget</h1>
@@ -312,51 +312,93 @@
             </div>
           </div>
           <div id="budgetSetupNotice"></div>
-          <div class="stat-cards" id="budgetStats"></div>
 
-          <div class="budget-grid">
-            <div class="budget-col">
-              <div class="budget-card-head">
-                <h3 class="surface-subheading">Spending vs. budget</h3>
-                <button class="btn small" id="budgetEditBtn">Set budgets</button>
-              </div>
-              <div id="budgetBars" class="budget-bars"></div>
+          <div class="budget-views" role="tablist" aria-label="Budget views">
+            <button class="budget-view-btn active" data-budget-view="dashboard" role="tab">Dashboard</button>
+            <button class="budget-view-btn" data-budget-view="review" role="tab">Review <span class="budget-count" id="budgetReviewBadge" hidden></span></button>
+            <button class="budget-view-btn" data-budget-view="transactions" role="tab">Transactions</button>
+            <button class="budget-view-btn" data-budget-view="taxes" role="tab">Taxes</button>
+          </div>
+
+          <!-- Dashboard -->
+          <div class="budget-view" id="budgetView-dashboard">
+            <div class="budget-dash-grid">
+              <div class="budget-panel budget-pl" id="budgetPL"></div>
+              <div class="budget-panel" id="budgetTaxMini"></div>
             </div>
-            <div class="budget-col">
-              <div class="budget-card-head">
-                <h3 class="surface-subheading">Bank accounts</h3>
-                <div>
-                  <button class="btn small primary" id="budgetConnectBtn">Connect a bank</button>
-                  <button class="btn small" id="budgetImportBtn">Import CSV</button>
+            <div class="budget-dash-grid">
+              <div class="budget-panel">
+                <div class="budget-card-head"><h3 class="surface-subheading">Money in vs. money out</h3><span class="budget-legend"><i class="lg-in"></i>In <i class="lg-out"></i>Out</span></div>
+                <div id="budgetTrendChart" class="budget-chart"></div>
+              </div>
+              <div class="budget-panel">
+                <div class="budget-card-head"><h3 class="surface-subheading">Where the money went</h3></div>
+                <div id="budgetDonut" class="budget-donut-wrap"></div>
+              </div>
+            </div>
+            <div class="budget-dash-grid">
+              <div class="budget-panel">
+                <div class="budget-card-head">
+                  <h3 class="surface-subheading">Spending vs. budget</h3>
+                  <button class="btn small" id="budgetEditBtn">Set budgets</button>
                 </div>
+                <div id="budgetBars" class="budget-bars"></div>
               </div>
-              <div id="budgetAccounts" class="budget-accounts"></div>
+              <div class="budget-panel">
+                <div class="budget-card-head">
+                  <h3 class="surface-subheading">Bank accounts</h3>
+                  <div>
+                    <button class="btn small primary" id="budgetConnectBtn">Connect a bank</button>
+                    <button class="btn small" id="budgetImportBtn">Import CSV</button>
+                  </div>
+                </div>
+                <div id="budgetAccounts" class="budget-accounts"></div>
+              </div>
             </div>
           </div>
 
-          <h3 class="surface-subheading">Transactions</h3>
-          <div class="filter-row">
-            <label>Show
-              <select id="budgetFilterUse">
-                <option value="">Business &amp; personal</option>
-                <option value="business">Business only</option>
-                <option value="personal">Personal only</option>
-              </select>
-            </label>
-            <label>Category
-              <select id="budgetFilterCategory"><option value="">All categories</option></select>
-            </label>
-            <label>Search
-              <input type="text" id="budgetSearch" placeholder="Store, description or note…" />
-            </label>
+          <!-- Review inbox -->
+          <div class="budget-view" id="budgetView-review" hidden>
+            <div class="budget-review-head">
+              <div>
+                <h3 class="budget-review-title" id="budgetReviewTitle">Review transactions</h3>
+                <p class="portal-hint" style="margin:2px 0 0;">Confirm each one as <strong>Business</strong> or <strong>Personal</strong>. Change the category first if our guess is wrong.</p>
+              </div>
+              <button class="btn" id="budgetAcceptAllBtn" hidden>Accept all as shown</button>
+            </div>
+            <div id="budgetReviewList" class="budget-review-list"></div>
           </div>
-          <div class="table-wrap">
-          <table class="data-table budget-table" id="budgetTable">
-            <thead><tr><th>Date</th><th>Description</th><th>Account</th><th>Category</th><th>Business / personal</th><th class="num">Amount</th></tr></thead>
-            <tbody></tbody>
-          </table>
+
+          <!-- Transactions -->
+          <div class="budget-view" id="budgetView-transactions" hidden>
+            <div class="filter-row">
+              <label>Show
+                <select id="budgetFilterUse">
+                  <option value="">Business &amp; personal</option>
+                  <option value="business">Business only</option>
+                  <option value="personal">Personal only</option>
+                </select>
+              </label>
+              <label>Category
+                <select id="budgetFilterCategory"><option value="">All categories</option></select>
+              </label>
+              <label>Search
+                <input type="text" id="budgetSearch" placeholder="Store, description or note…" />
+              </label>
+            </div>
+            <div class="table-wrap">
+            <table class="data-table budget-table" id="budgetTable">
+              <thead><tr><th>Date</th><th>Description</th><th>Account</th><th>Category</th><th>Business / personal</th><th class="num">Amount</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            </div>
+            <p class="portal-hint budget-footnote" id="budgetFootnote"></p>
           </div>
-          <p class="portal-hint budget-footnote" id="budgetFootnote"></p>
+
+          <!-- Taxes -->
+          <div class="budget-view" id="budgetView-taxes" hidden>
+            <div id="budgetTaxes"></div>
+          </div>
         </section>
 
         <!-- Invoices (old table) -->

@@ -22,9 +22,6 @@ button.stat-card.budget-review.has-items { border-color: #f0c48a; }
 button.stat-card.budget-review.has-items .stat-value { color: #b45f06; }
 button.stat-card.budget-review:hover { border-color: var(--primary); }
 
-.budget-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; margin-bottom: 8px; }
-@media (max-width: 900px) { .budget-grid { grid-template-columns: 1fr; } }
-.budget-col { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 4px 16px 14px; min-width: 0; }
 .budget-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .budget-card-head .surface-subheading { margin: 14px 0 10px; }
 
@@ -88,3 +85,126 @@ button.stat-card.budget-review:hover { border-color: var(--primary); }
   .budget-table th:nth-child(3) { display: none; }
   .budget-table select { max-width: 150px; }
 }
+
+/* ---------- QuickBooks Self-Employed-style views (Dashboard / Review / Transactions / Taxes) ---------- */
+#tab-budget {
+  --chart-in: #2f9e5b; --chart-out: var(--primary);
+  --chart-1: var(--primary); --chart-2: #e0a040; --chart-3: #5fa8c9; --chart-4: #9b7fd1; --chart-5: #d46a6a; --chart-6: #a3b1b7;
+}
+html[data-theme="dark"] #tab-budget { --chart-in: #5fd08a; --chart-out: var(--accent); --chart-1: var(--accent); }
+
+.budget-views { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 4px 0 18px; overflow-x: auto; }
+.budget-view-btn {
+  background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px 9px; font: inherit; font-size: 14.5px;
+  font-weight: 600; color: var(--text-muted); cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+}
+.budget-view-btn:hover { color: var(--text); }
+.budget-view-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+html[data-theme="dark"] .budget-view-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.budget-count { background: #e0a040; color: #fff; border-radius: 999px; font-size: 11.5px; padding: 1px 7px; line-height: 1.5; }
+
+.budget-dash-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+@media (max-width: 900px) { .budget-dash-grid { grid-template-columns: 1fr; } }
+.budget-panel { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 4px 18px 16px; min-width: 0; }
+.budget-panel + .budget-panel { margin-top: 0; }
+#budgetView-taxes > div > .budget-panel:only-child, #budgetTaxes > .budget-panel { margin-bottom: 16px; }
+
+.budget-pl-profit { font-size: 34px; font-weight: 800; color: var(--text); letter-spacing: -0.01em; margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+.budget-pl-profit span { font-size: 13px; font-weight: 600; color: var(--text-faint); margin-left: 8px; text-transform: uppercase; letter-spacing: .05em; }
+.budget-pl-profit.neg { color: #b3261e; }
+.budget-pl-row { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-muted); margin-top: 8px; }
+.budget-pl-row b { color: var(--text); font-variant-numeric: tabular-nums; }
+.budget-pl-bar { height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; margin-top: 5px; }
+.budget-pl-bar i { display: block; height: 100%; border-radius: 999px; }
+.budget-pl-bar i.in { background: var(--chart-in); }
+.budget-pl-bar i.out { background: var(--chart-out); }
+.budget-pl-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13.5px; color: var(--text-muted); }
+.budget-pl-foot b { color: var(--text); }
+.budget-pl-note { font-size: 12.5px; color: #9a5b0a; margin-top: 8px; }
+html[data-theme="dark"] .budget-pl-note { color: #f2c27a; }
+.budget-ok { color: var(--chart-in); font-weight: 600; }
+.budget-linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--primary); cursor: pointer; }
+html[data-theme="dark"] .budget-linkbtn { color: var(--accent); }
+.budget-linkbtn:hover { text-decoration: underline; }
+.budget-linkbtn.plain { font-weight: 400; color: inherit; display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; }
+
+.budget-taxmini-amt { font-size: 30px; font-weight: 800; color: var(--text); margin: 0 0 6px; font-variant-numeric: tabular-nums; }
+.budget-taxmini-amt span { font-size: 13px; font-weight: 600; color: var(--text-faint); margin-left: 8px; }
+.budget-taxmini-sub { font-size: 13.5px; color: var(--text-muted); margin: 6px 0 10px; line-height: 1.45; }
+.budget-taxmini-sub b { color: var(--text); }
+.budget-taxmini-warn, .budget-warn-text { color: #b45f06; font-weight: 600; font-size: 13.5px; }
+html[data-theme="dark"] .budget-taxmini-warn, html[data-theme="dark"] .budget-warn-text { color: #f2b25e; }
+
+.budget-legend { font-size: 12px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; }
+.budget-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-left: 6px; }
+.budget-legend .lg-in { background: var(--chart-in); }
+.budget-legend .lg-out { background: var(--chart-out); }
+.budget-chart svg { width: 100%; height: auto; display: block; }
+.budget-chart .grid { stroke: var(--border); stroke-width: 1; }
+.budget-chart .axis { font-size: 11px; fill: var(--text-faint); font-family: inherit; }
+.budget-chart .axis.sel { fill: var(--text); font-weight: 700; }
+.budget-chart .b-in { fill: var(--chart-in); }
+.budget-chart .b-out { fill: var(--chart-out); }
+.budget-chart .hit { fill: transparent; }
+.budget-chart .bar-group { cursor: pointer; }
+.budget-chart .bar-group:hover .hit, .budget-chart .bar-group.sel .hit { fill: var(--bg); }
+.budget-chart-hint { font-size: 11.5px; color: var(--text-faint); margin: 2px 0 0; }
+
+.budget-donut-wrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.budget-donut { width: 170px; height: 170px; flex: 0 0 auto; }
+.budget-donut .donut-total { font-size: 22px; font-weight: 800; fill: var(--text); font-family: inherit; }
+.budget-donut .donut-label { font-size: 11px; fill: var(--text-faint); font-family: inherit; text-transform: uppercase; letter-spacing: .05em; }
+.budget-donut-legend { list-style: none; margin: 0; padding: 0; flex: 1 1 180px; min-width: 0; font-size: 13.5px; color: var(--text); }
+.budget-donut-legend li > * { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-radius: 6px; }
+.budget-donut-legend li > button:hover { background: var(--bg); }
+.budget-donut-legend i { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
+.budget-donut-legend b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.budget-donut-legend em { font-style: normal; color: var(--text-faint); width: 36px; text-align: right; font-size: 12px; }
+
+/* Review inbox */
+.budget-review-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.budget-review-title { margin: 0; font-size: 18px; color: var(--text); }
+.budget-review-list { display: flex; flex-direction: column; gap: 10px; }
+.budget-rcard { background: var(--card-bg); border: 1px solid var(--border); border-left: 4px solid #e0a040; border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 12px 14px; transition: opacity .18s ease, transform .18s ease; }
+.budget-rcard.leaving { opacity: 0; transform: translateX(16px); }
+.budget-rcard-main { display: flex; align-items: flex-start; gap: 12px; }
+.budget-rcard-date { font-size: 12.5px; color: var(--text-faint); width: 52px; flex: 0 0 auto; padding-top: 2px; }
+.budget-rcard-desc { flex: 1; min-width: 0; }
+.budget-rcard-amt { font-size: 17px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.budget-rcard-amt.budget-in { color: var(--chart-in); }
+.budget-rcard-actions { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-top: 10px; padding-left: 64px; }
+.budget-rcard-actions select { font-size: 13.5px; padding: 6px 8px; max-width: 240px; }
+.budget-rcard-remember { font-size: 12.5px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px; }
+.budget-rcard-remember input { width: auto; }
+.budget-rcard-btns { margin-left: auto; display: flex; gap: 8px; }
+.btn.budget-big { padding: 8px 18px; font-size: 14px; font-weight: 700; border-radius: 999px; }
+.btn.budget-big.biz { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn.budget-big.biz:hover { background: var(--primary-dark); }
+.btn.budget-big.pers { background: var(--card-bg); }
+@media (max-width: 640px) {
+  .budget-rcard-actions { padding-left: 0; }
+  .budget-rcard-btns { margin-left: 0; width: 100%; }
+  .budget-rcard-btns .btn { flex: 1; }
+}
+.budget-allclear { text-align: center; padding: 40px 16px; color: var(--text-muted); background: var(--card-bg); border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.budget-allclear-icon { width: 48px; height: 48px; border-radius: 50%; background: var(--chart-in); color: #fff; font-size: 26px; line-height: 48px; margin: 0 auto 10px; font-weight: 700; }
+
+/* Taxes */
+.budget-tax-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 4px; }
+.budget-tax-table td { padding: 8px 0; border-bottom: 1px solid var(--border); color: var(--text); }
+.budget-tax-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.budget-tax-table small { display: block; color: var(--text-faint); font-size: 12px; }
+.budget-tax-table tr.total td { font-weight: 800; }
+.budget-due-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.budget-due-list li { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 8px; color: var(--text); font-size: 14px; }
+.budget-due-list li.next { background: var(--bg); border: 1px solid var(--border-strong); }
+.budget-due-list li.passed { color: var(--text-faint); }
+.budget-due-list .q { font-weight: 800; width: 28px; }
+.budget-due-list .when { flex: 1; }
+.budget-due-list .when small { display: block; font-size: 12px; color: var(--text-faint); }
+.budget-due-list .amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+.budget-tax-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px 18px; align-items: end; }
+.budget-tax-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-muted); }
+.budget-tax-form label small { color: var(--text-faint); font-size: 11.5px; }
+.budget-tax-form-actions { display: flex; align-items: center; gap: 10px; }
+.budget-disclaimer { font-size: 12px; color: var(--text-faint); margin: 14px 0 0; line-height: 1.5; }

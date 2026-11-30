@@ -164,6 +164,38 @@ router.delete('/rules/:id', (req, res) => {
   res.status(204).end();
 });
 
+router.get('/review', (req, res) => {
+  res.json(budget.reviewQueue());
+});
+
+router.post('/review/mark', (req, res) => {
+  res.json({ marked: budget.markReviewed((req.body && req.body.ids) || []) });
+});
+
+router.get('/trends', (req, res) => {
+  const end = /^\d{4}-\d{2}$/.test(req.query.month || '') ? req.query.month : new Date().toISOString().slice(0, 7);
+  const count = Math.min(24, Math.max(1, Number(req.query.months) || 12));
+  res.json(budget.trends(end, count));
+});
+
+function localToday() {
+  // The business is in Oregon; use Pacific time so "today" flips at local midnight.
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+}
+
+router.get('/tax', (req, res) => {
+  const today = localToday();
+  const year = /^\d{4}$/.test(req.query.year || '') ? req.query.year : today.slice(0, 4);
+  res.json({ estimate: budget.taxEstimate(year, today), settings: budget.taxSettings() });
+});
+
+router.put('/tax', (req, res) => {
+  const today = localToday();
+  const year = /^\d{4}$/.test((req.body && req.body.year) || '') ? req.body.year : today.slice(0, 4);
+  const settings = budget.saveTaxSettings(req.body || {}, year);
+  res.json({ estimate: budget.taxEstimate(year, today), settings });
+});
+
 router.get('/export.csv', (req, res) => {
   const year = /^\d{4}$/.test(req.query.year || '') ? req.query.year : String(new Date().getFullYear());
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
