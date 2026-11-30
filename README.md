@@ -133,3 +133,23 @@ Every invoice that isn't marked "paid" has a "Copy pay link" button in the Invoi
 ## Next steps (not built yet)
 
 - QuickBooks sync for invoices.
+
+### Budget tracker — Money → Budget
+
+Tracks the business's own bank and card transactions, like QuickBooks Self-Employed: money in vs. out, a monthly budget per category, tax (Schedule C) categories, a Business/Personal mark on every transaction, "remember this merchant" rules, and a year-end CSV export for the accountant.
+
+Transactions come in two ways:
+
+- **Connect a bank** (automatic, syncs every 6 hours and on "Sync banks"). Uses [Plaid](https://plaid.com), the same service QuickBooks uses. The admin signs in to their bank inside Plaid's window; this app never sees the bank password, only a read-only access token, which is stored encrypted.
+- **Import CSV** — download transactions from the bank's website as CSV and upload them. Works with no setup. Re-importing the same file skips rows already imported.
+
+To switch on bank connections, set these on Render (service → Environment), then redeploy:
+
+| Variable | Value |
+|---|---|
+| `PLAID_CLIENT_ID` | From dashboard.plaid.com → Developers → Keys |
+| `PLAID_SECRET` | The secret for the environment below (sandbox and production secrets differ) |
+| `PLAID_ENV` | `sandbox` to try it with Plaid's pretend banks (log in as `user_good` / `pass_good`), `production` for real banks |
+| `BANK_TOKEN_KEY` | Any long random string (16+ characters). Encrypts stored bank tokens. **Never change it** — changing it means reconnecting every bank. |
+
+Real-bank (`production`) access has to be requested from Plaid in their dashboard, and Plaid charges per connected bank; check current pricing there.

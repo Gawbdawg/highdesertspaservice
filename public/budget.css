@@ -1,0 +1,90 @@
+/* Budget tab (Money → Budget). Uses the dashboard's colour tokens from styles.css so it
+   follows light/dark mode automatically. */
+.budget-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.budget-month-label { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--text-muted); }
+
+.budget-notice {
+  background: #eef6fa; border: 1px solid #cfe6f0; color: #20414d; border-radius: var(--radius);
+  padding: 10px 14px; font-size: 13.5px; margin-bottom: 12px; line-height: 1.45;
+}
+.budget-notice code { background: rgba(11,95,122,0.08); color: var(--primary); padding: 1px 5px; border-radius: 4px; }
+.budget-notice-test { background: #f3f0fd; border-color: #ddd4f8; color: #3b2a72; }
+.budget-notice-warn { background: #fdf4ec; border-color: #f4d9bf; color: #6b3a10; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+html[data-theme="dark"] .budget-notice { background: #12303b; border-color: #1f4a59; color: #d4ebf3; }
+html[data-theme="dark"] .budget-notice-test { background: #241d3d; border-color: #3a2f63; color: #e1dafc; }
+html[data-theme="dark"] .budget-notice-warn { background: #35241a; border-color: #5a3b25; color: #f6dcc6; }
+
+.budget-stat-sub { font-size: 12px; color: var(--text-faint); margin-top: 2px; }
+.stat-value.budget-in, .budget-in { color: #1f7a3a; }
+html[data-theme="dark"] .stat-value.budget-in, html[data-theme="dark"] .budget-in { color: #6fd58e; }
+button.stat-card.budget-review { text-align: left; font: inherit; cursor: pointer; color: inherit; }
+button.stat-card.budget-review.has-items { border-color: #f0c48a; }
+button.stat-card.budget-review.has-items .stat-value { color: #b45f06; }
+button.stat-card.budget-review:hover { border-color: var(--primary); }
+
+.budget-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; margin-bottom: 8px; }
+@media (max-width: 900px) { .budget-grid { grid-template-columns: 1fr; } }
+.budget-col { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 4px 16px 14px; min-width: 0; }
+.budget-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.budget-card-head .surface-subheading { margin: 14px 0 10px; }
+
+.budget-bars { display: flex; flex-direction: column; gap: 4px; }
+.budget-bar-row {
+  display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px;
+  padding: 8px 6px; font: inherit; color: inherit; cursor: pointer;
+}
+.budget-bar-row:hover { background: var(--bg); }
+.budget-bar-top { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; margin-bottom: 6px; }
+.budget-bar-name { font-weight: 600; color: var(--text); }
+.budget-bar-amt { font-variant-numeric: tabular-nums; color: var(--text); }
+.budget-bar-amt .of { color: var(--text-faint); font-weight: 400; }
+.budget-bar-amt.over { color: #b3261e; }
+.budget-bar { height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+.budget-bar-fill { height: 100%; background: var(--primary); border-radius: 999px; transition: width .3s ease; }
+.budget-bar-fill.near { background: #d98a1c; }
+.budget-bar-fill.over { background: #c4372c; }
+.budget-bar-note { font-size: 12px; color: var(--text-faint); margin-top: 4px; }
+.budget-bar-note.over { color: #b3261e; font-weight: 600; }
+
+.budget-accounts { display: flex; flex-direction: column; gap: 10px; }
+.budget-bank { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }
+.budget-bank-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.budget-bank-head strong { font-size: 14px; color: var(--text); }
+.budget-bank-sync { display: block; font-size: 12px; color: var(--text-faint); }
+.budget-bank-sync.bad { color: #b3261e; font-weight: 600; }
+.budget-acct { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13.5px; padding: 6px 0; border-top: 1px solid var(--border); color: var(--text); }
+.budget-acct:first-of-type { border-top: 0; }
+.budget-acct .mask { color: var(--text-faint); }
+.budget-acct-bal { font-variant-numeric: tabular-nums; font-weight: 600; }
+.budget-acct-src { font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: .04em; margin-left: 4px; }
+
+.budget-table td { vertical-align: top; }
+.budget-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+.budget-table .nowrap { white-space: nowrap; }
+.budget-desc { min-width: 200px; }
+.budget-desc-main { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.budget-desc-sub { font-size: 12px; color: var(--text-faint); overflow-wrap: anywhere; }
+.budget-acct-cell { font-size: 12.5px; color: var(--text-muted); white-space: nowrap; }
+.budget-table select { font-size: 13px; padding: 4px 6px; max-width: 220px; }
+.budget-auto { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
+.budget-table tr.needs-review td:first-child { box-shadow: inset 3px 0 0 #e0a040; }
+.budget-table tr.is-personal td { opacity: 0.6; }
+.budget-table tr.is-personal td select { opacity: 1; }
+.budget-remember { margin-top: 6px; font-size: 12.5px; color: var(--text-muted); background: var(--bg); border-radius: 6px; padding: 6px 8px; }
+.budget-remember .btn { margin-left: 4px; }
+.budget-footnote { margin: 10px 0 0; }
+
+.budget-edit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 18px; }
+.modal-body label.budget-edit-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+.budget-edit-row span { display: flex; flex-direction: column; color: var(--text); font-size: 13.5px; }
+.budget-edit-row small { color: var(--text-faint); font-size: 11.5px; }
+.budget-edit-row input { width: 100px; text-align: right; }
+.modal-body label.budget-check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); }
+.modal-body label.budget-check input { width: auto; }
+.budget-working { font-size: 14px; color: var(--text-muted); margin: 4px 0 8px; }
+
+@media (max-width: 640px) {
+  .budget-acct-cell { display: none; }
+  .budget-table th:nth-child(3) { display: none; }
+  .budget-table select { max-width: 150px; }
+}

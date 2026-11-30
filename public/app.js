@@ -55,6 +55,7 @@ function loadTab(tab) {
   if (tab === 'settings') loadSettingsTab();
   if (tab === 'newsletter') loadNewsletterTab();
   if (tab === 'agreements') loadAgreements();
+  if (tab === 'budget' && window.loadBudgetTab) window.loadBudgetTab();
 }
 
 // ---------- Surface nav (Today / Schedule / People / Money / Team) ----------

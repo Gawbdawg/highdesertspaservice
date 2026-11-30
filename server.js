@@ -26,6 +26,8 @@ const adminAuthRouter = require('./routes/adminAuth');
 const todayRouter = require('./routes/today');
 const peopleRouter = require('./routes/people');
 const payRouter = require('./routes/pay');
+const budgetRouter = require('./routes/budget');
+const { startAutoBankSync } = require('./lib/budget');
 const stripeWebhookHandler = require('./routes/stripeWebhook');
 const { requireAdminAuth } = require('./lib/auth');
 const { startAutoCalendarSync } = require('./lib/autoSync');
@@ -87,6 +89,7 @@ app.use('/api/export', requireAdminAuth, exportRouter);
 app.use('/api/newsletter', requireAdminAuth, newsletterRouter);
 app.use('/api/today', requireAdminAuth, todayRouter);
 app.use('/api/people', requireAdminAuth, peopleRouter);
+app.use('/api/budget', requireAdminAuth, budgetRouter);
 
 // Technician portal
 app.use('/api/tech-auth', techAuthRouter);
@@ -116,4 +119,6 @@ app.listen(PORT, () => {
   // click "Sync now" — see lib/autoSync.js for details/caveats (only runs while the
   // app itself is awake).
   startAutoCalendarSync();
+  // Pull new bank transactions for the Budget tab every few hours (no-op until Plaid is set up).
+  startAutoBankSync();
 });

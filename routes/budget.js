@@ -1,0 +1,174 @@
+// Budget tracker API (admin only — mounted behind requireAdminAuth in server.js).
+// See lib/budget.js for how the data is stored and categorized.
+const express = require('express');
+const store = require('../lib/store');
+const budget = require('../lib/budget');
+const plaid = require('../lib/plaidClient');
+const secretBox = require('../lib/secretBox');
+
+const router = express.Router();
+
+function fail(res, e) {
+  const status = e.status && e.status >= 400 && e.status < 600 ? e.status : 500;
+  if (status >= 500) console.error('[budget]', e.message);
+  res.status(status).json({ error: e.message, code: e.code });
+}
+
+function publicConnection(c) {
+  const { accessTokenEnc, cursor, ...rest } = c; // never send tokens to the browser
+  return rest;
+}
+
+router.get('/status', (req, res) => {
+  const accounts = store.getAll('bankAccounts');
+  res.json({
+    plaidConfigured: plaid.isConfigured(),
+    tokenKeyConfigured: secretBox.hasKey(),
+    plaidEnv: plaid.env(),
+    connections: store.getAll('bankConnections').map(publicConnection),
+    accounts,
+    categories: budget.CATEGORIES,
+    budgets: store.getAll('budgets'),
+    rules: store.getAll('budgetRules'),
+  });
+});
+
+router.post('/link-token', async (req, res) => {
+  try {
+    let accessToken = null;
+    if (req.body && req.body.connectionId) {
+      const conn = store.getById('bankConnections', req.body.connectionId);
+      if (!conn) return res.status(404).json({ error: 'Bank connection not found' });
+      accessToken = secretBox.decrypt(conn.accessTokenEnc);
+    } else if (!secretBox.hasKey()) {
+      return res.status(503).json({ error: 'BANK_TOKEN_KEY is not set on the server yet, so a bank can’t be connected safely.', code: 'NO_BANK_TOKEN_KEY' });
+    }
+    const linkToken = await plaid.createLinkToken({
+      userId: `admin-${req.session.adminId}`,
+      clientName: process.env.BUSINESS_NAME || 'High Desert Spa Service',
+      accessToken,
+    });
+    res.json({ linkToken });
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+router.post('/connections', async (req, res) => {
+  const { publicToken, institutionName } = req.body || {};
+  if (!publicToken) return res.status(400).json({ error: 'publicToken is required' });
+  try {
+    const conn = await budget.addConnection({ publicToken, institutionName });
+    res.status(201).json(publicConnection(conn));
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+// After "Reconnect" (Plaid update mode) succeeds, the same access token works again.
+router.post('/connections/:id/reconnected', async (req, res) => {
+  try {
+    store.update('bankConnections', req.params.id, { status: 'ok', lastError: null });
+    const result = await budget.syncConnection(req.params.id);
+    res.json(result);
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+router.post('/sync', async (req, res) => {
+  try {
+    res.json({ results: await budget.syncAll() });
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+router.delete('/connections/:id', async (req, res) => {
+  try {
+    const ok = await budget.removeConnection(req.params.id, { deleteTransactions: req.query.deleteTransactions === '1' });
+    if (!ok) return res.status(404).json({ error: 'Bank connection not found' });
+    res.status(204).end();
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+router.put('/accounts/:id', (req, res) => {
+  const name = String((req.body && req.body.name) || '').trim();
+  if (!name) return res.status(400).json({ error: 'name is required' });
+  const updated = store.update('bankAccounts', req.params.id, { name: name.slice(0, 80) });
+  if (!updated) return res.status(404).json({ error: 'Account not found' });
+  res.json(updated);
+});
+
+router.delete('/accounts/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const acct = store.getById('bankAccounts', id);
+  if (!acct) return res.status(404).json({ error: 'Account not found' });
+  if (acct.connectionId) return res.status(400).json({ error: 'Disconnect the bank first.' });
+  const data = store.readData();
+  data.bankTransactions = data.bankTransactions.filter((t) => t.accountId !== id);
+  data.bankAccounts = data.bankAccounts.filter((a) => a.id !== id);
+  store.writeData(data);
+  res.status(204).end();
+});
+
+router.post('/import-csv', (req, res) => {
+  const { csvText, accountId, newAccountName, moneyOutIsNegative } = req.body || {};
+  if (!csvText) return res.status(400).json({ error: 'csvText is required' });
+  try {
+    res.json(budget.importCsv({ csvText, accountId, newAccountName, moneyOutIsNegative: moneyOutIsNegative !== false }));
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+router.get('/transactions', (req, res) => {
+  const { month, accountId, category, use, q } = req.query;
+  let rows = store.getAll('bankTransactions');
+  if (month) rows = rows.filter((t) => t.date && t.date.startsWith(month));
+  if (accountId) rows = rows.filter((t) => t.accountId === Number(accountId));
+  if (category) rows = rows.filter((t) => (t.category || 'uncategorized') === category);
+  if (use) rows = rows.filter((t) => (t.use || 'business') === use);
+  if (q) {
+    const needle = String(q).toLowerCase();
+    rows = rows.filter((t) => `${t.description} ${t.merchant} ${t.note}`.toLowerCase().includes(needle));
+  }
+  rows = rows.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id);
+  res.json({ transactions: rows.slice(0, 1000), total: rows.length });
+});
+
+router.put('/transactions/:id', (req, res) => {
+  try {
+    const result = budget.updateTransaction(req.params.id, req.body || {});
+    if (!result) return res.status(404).json({ error: 'Transaction not found' });
+    res.json(result);
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+router.get('/summary', (req, res) => {
+  const month = /^\d{4}-\d{2}$/.test(req.query.month || '') ? req.query.month : new Date().toISOString().slice(0, 7);
+  res.json(budget.summary(month));
+});
+
+router.put('/budgets', (req, res) => {
+  res.json(budget.setBudgets((req.body && req.body.budgets) || []));
+});
+
+router.delete('/rules/:id', (req, res) => {
+  const ok = store.remove('budgetRules', req.params.id);
+  if (!ok) return res.status(404).json({ error: 'Rule not found' });
+  res.status(204).end();
+});
+
+router.get('/export.csv', (req, res) => {
+  const year = /^\d{4}$/.test(req.query.year || '') ? req.query.year : String(new Date().getFullYear());
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="business-transactions-${year}.csv"`);
+  res.send(budget.exportYearCsv(year));
+});
+
+module.exports = router;
