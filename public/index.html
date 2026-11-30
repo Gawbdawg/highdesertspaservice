@@ -331,6 +331,10 @@
             <button class="budget-view-btn active" data-budget-view="dashboard" role="tab">Dashboard</button>
             <button class="budget-view-btn" data-budget-view="review" role="tab">Review <span class="budget-count" id="budgetReviewBadge" hidden></span></button>
             <button class="budget-view-btn" data-budget-view="transactions" role="tab">Transactions</button>
+            <button class="budget-view-btn" data-budget-view="forecast" role="tab">Forecast</button>
+            <button class="budget-view-btn" data-budget-view="recurring" role="tab">Recurring <span class="budget-count budget-count-alt" id="budgetRecurringBadge" hidden></span></button>
+            <button class="budget-view-btn" data-budget-view="trends" role="tab">Trends</button>
+            <button class="budget-view-btn" data-budget-view="profit" role="tab">Job profit</button>
             <button class="budget-view-btn" data-budget-view="taxes" role="tab">Taxes</button>
           </div>
 
@@ -410,6 +414,10 @@
           </div>
 
           <!-- Taxes -->
+          <div class="budget-view" id="budgetView-forecast" hidden><div id="biForecast"></div></div>
+          <div class="budget-view" id="budgetView-recurring" hidden><div id="biRecurring"></div></div>
+          <div class="budget-view" id="budgetView-trends" hidden><div id="biTrends"></div></div>
+          <div class="budget-view" id="budgetView-profit" hidden><div id="biProfit"></div></div>
           <div class="budget-view" id="budgetView-taxes" hidden>
             <div id="budgetTaxes"></div>
           </div>
@@ -852,6 +860,7 @@
   <footer class="site-credit">Software created by <a href="https://gigiwebdesign.com" target="_blank" rel="noopener">gigiwebdesign.com</a></footer>
 
   <script src="/app.js"></script>
+  <script src="/budget-insights.js"></script>
   <script src="/budget.js"></script>
   <script src="/command-center.js"></script>
 </body>

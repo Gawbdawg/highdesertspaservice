@@ -93,8 +93,9 @@
   }
   window.loadBudgetTab = loadBudgetTab;
 
+  const VIEWS = ['dashboard', 'review', 'transactions', 'forecast', 'recurring', 'trends', 'profit', 'taxes'];
   function showView(view) {
-    if (!['dashboard', 'review', 'transactions', 'taxes'].includes(view)) view = 'dashboard';
+    if (!VIEWS.includes(view)) view = 'dashboard';
     B.view = view;
     try { localStorage.setItem('budgetView', view); } catch (e) { /* ignore */ }
     document.querySelectorAll('[data-budget-view]').forEach((b) => {
@@ -102,7 +103,9 @@
       b.classList.toggle('active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    ['dashboard', 'review', 'transactions', 'taxes'].forEach((v) => { $('budgetView-' + v).hidden = v !== view; });
+    VIEWS.forEach((v) => { $('budgetView-' + v).hidden = v !== view; });
+    // The four analysis views load on demand (public/budget-insights.js).
+    if (window.loadBudgetInsight) window.loadBudgetInsight(view, B.month);
   }
 
   async function loadTransactions() {

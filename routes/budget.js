@@ -197,6 +197,52 @@ router.put('/tax', (req, res) => {
   res.json({ estimate: budget.taxEstimate(year, today), settings });
 });
 
+// ---------- Advanced views: recurring bills, forecast, trends, job profitability ----------
+const insights = require('../lib/budgetInsights');
+
+router.get('/recurring', (req, res) => {
+  res.json(insights.detectRecurring({ today: localToday() }));
+});
+
+router.put('/recurring/:key', (req, res) => {
+  const key = String(req.params.key || '').slice(0, 120);
+  res.json({ dismissed: insights.setRecurringDismissed(key, !!(req.body && req.body.dismissed)) });
+});
+
+router.get('/forecast', (req, res) => {
+  res.json(insights.forecast({ days: req.query.days, today: localToday() }));
+});
+
+router.put('/forecast-settings', (req, res) => {
+  const v = Math.max(0, Math.round(Number(req.body && req.body.lowBalanceAlert) || 0));
+  store.updateSettings({ budgetForecast: { ...(store.getSettings().budgetForecast || {}), lowBalanceAlert: v } });
+  res.json(insights.forecast({ days: req.query.days, today: localToday() }));
+});
+
+router.get('/trends-detail', (req, res) => {
+  const month = /^\d{4}-\d{2}$/.test(req.query.month || '') ? req.query.month : localToday().slice(0, 7);
+  res.json(insights.trendsDetail(month));
+});
+
+router.get('/profitability', (req, res) => {
+  const today = localToday();
+  const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+  let from = ok(req.query.from) ? req.query.from : null;
+  let to = ok(req.query.to) ? req.query.to : null;
+  if (!from || !to) {
+    const period = req.query.period || 'month';
+    to = today;
+    if (period === 'ytd') from = `${today.slice(0, 4)}-01-01`;
+    else if (period === '90') from = businessDateDaysAgoLocal(90);
+    else from = `${today.slice(0, 7)}-01`;
+  }
+  res.json(insights.profitability({ from, to }));
+});
+
+function businessDateDaysAgoLocal(n) {
+  return require('../lib/timezone').businessDateDaysAgo(n);
+}
+
 router.get('/export.csv', (req, res) => {
   const year = /^\d{4}$/.test(req.query.year || '') ? req.query.year : String(new Date().getFullYear());
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
