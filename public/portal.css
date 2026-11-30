@@ -141,3 +141,36 @@
 }
 #loginView h1, #signupView h1 { font-size: 20px; }
 #loginView .btn.primary, #signupView .btn.primary { background: #a0522d; border-color: #a0522d; }
+
+/* ---- Phone polish for the technician & owner portals ----
+   Technicians use the portal on job sites, often one-handed or with wet hands, so the
+   job actions get full thumb-sized buttons; owners get the same comfortable sizing. */
+@media (max-width: 640px) {
+  .portal-header {
+    position: sticky; top: 0; z-index: 20; padding: 10px 14px;
+    padding-top: calc(10px + env(safe-area-inset-top)); font-size: 17px;
+  }
+  .portal-header .btn.small { min-height: 40px; }
+  .portal-main { padding: 14px 14px calc(28px + env(safe-area-inset-bottom)); }
+
+  /* sticky tab row under the header; scrolls sideways without a visible scrollbar */
+  .owner-tabs {
+    position: sticky; top: calc(60px + env(safe-area-inset-top)); z-index: 15; background: #f4f7f9;
+    margin: 10px -14px 16px; padding: 0 8px; scrollbar-width: none;
+  }
+  .owner-tabs::-webkit-scrollbar { display: none; }
+  .owner-tab-btn { padding: 13px 12px; font-size: 14.5px; }
+
+  .portal-app .btn, .portal-app .btn.small { min-height: 44px; font-size: 14.5px; }
+  .portal-app input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .portal-app select { min-height: 44px; font-size: 16px; }
+  .portal-app textarea { font-size: 16px; }
+
+  /* Job card actions: an even 2-column grid, Mark complete full width at the bottom */
+  .job-card { padding: 14px; }
+  .job-card .job-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .job-card .job-actions > .btn { display: flex; align-items: center; justify-content: center; text-align: center; margin: 0; }
+  .job-card .job-actions > .btn.primary { grid-column: 1 / -1; order: 10; min-height: 50px; font-size: 16px; font-weight: 700; }
+  .job-addon-chips { gap: 8px; }
+  .addon-chip { min-height: 40px; padding: 8px 14px; font-size: 14px; }
+}

@@ -530,3 +530,75 @@ html[data-theme="dark"] .tech-note-callout { background: #2a2010; color: #f0c674
 .site-credit { text-align: center; font-size: 12px; color: var(--text-faint); padding: 18px 12px 22px; }
 .site-credit a { color: inherit; text-decoration: underline; }
 .site-credit a:hover { color: var(--text); }
+
+/* ---------- Phone & tablet app layout (office dashboard) ----------
+   Below 860px the desktop sidebar used to become one horizontal strip holding the
+   logo, the 5 section buttons AND the Dark mode/Settings/Log out buttons. That strip
+   was ~770px wide, so phones zoomed the whole dashboard out to about half size.
+   Instead, like a phone app:
+   - a slim sticky top bar: logo + name, and the three footer actions as icon buttons
+   - the 5 sections (Today/Schedule/People/Money/Team) as a bottom tab bar in thumb reach
+   - form fields at 16px so iPhones don't zoom in every time a field is tapped */
+@media (max-width: 860px) {
+  .sidebar {
+    position: sticky; top: 0; z-index: 40; height: auto; width: 100%;
+    flex-direction: row; align-items: center; justify-content: space-between;
+    padding-top: env(safe-area-inset-top);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06), 0 2px 10px rgba(0,0,0,0.18);
+  }
+  .sidebar-brand { border: none; padding: 8px 12px; min-width: 0; flex: 1 1 auto; gap: 9px; }
+  .sidebar-brand .brand-logo { height: 32px; width: 32px; }
+  .sidebar-brand-name { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sidebar-brand-name small { font-size: 10px; }
+
+  .sidebar-footer { display: flex; gap: 6px; padding: 8px 10px 8px 0; border: none; flex: 0 0 auto; }
+  .sidebar-footer .btn.small {
+    width: 40px; height: 40px; padding: 0; font-size: 0; line-height: 0; gap: 0;
+    justify-content: center; border-radius: 10px; flex: 0 0 auto;
+  }
+  .sidebar-footer .btn.small svg { width: 19px; height: 19px; }
+  .sidebar-footer #darkModeToggleLabel { display: none; }
+
+  .surface-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    display: flex; flex-direction: row; justify-content: space-around; gap: 0;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    background: var(--sidebar-bg); border-top: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 -4px 16px rgba(0,0,0,0.18); overflow: visible;
+  }
+  .surface-btn {
+    flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 3px;
+    padding: 7px 2px 6px; font-size: 11px; font-weight: 600; text-align: center;
+    border: none; border-radius: 10px; background: transparent; white-space: nowrap;
+  }
+  .surface-btn svg { width: 22px; height: 22px; }
+  .surface-btn.active { background: var(--sidebar-active); color: #fff; border: none; }
+  .surface-btn.active svg { stroke: var(--accent); }
+
+  /* room for the bottom bar so the last card/button isn't hidden behind it */
+  main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .site-credit { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+
+  /* sticky section pills under the top bar so you can switch views while scrolled */
+  .inner-nav {
+    position: sticky; top: calc(48px + env(safe-area-inset-top)); z-index: 30;
+    background: var(--bg); margin: -6px -18px 14px; padding: 8px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .inner-nav .tab-btn.inner { padding: 8px 14px; font-size: 13.5px; }
+
+  /* iOS zooms into any field under 16px when it's tapped */
+  input, select, textarea { font-size: 16px; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select { min-height: 40px; }
+
+  .panel-header { align-items: flex-start; }
+  .panel-header > .btn, .panel-header > div > .btn { min-height: 40px; }
+  .modal { width: 100%; max-width: 100vw; max-height: 92vh; border-radius: 16px 16px 0 0; align-self: flex-end; }
+  .modal-overlay { align-items: flex-end; }
+  .modal.wide { width: 100%; }
+  .drawer { width: 100%; max-width: 100vw; }
+}
+@media (max-width: 480px) {
+  .inner-nav { margin-left: -14px; margin-right: -14px; padding-left: 14px; padding-right: 14px; }
+  .sidebar-brand-name small { display: none; }
+}
