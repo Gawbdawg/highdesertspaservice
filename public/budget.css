@@ -2,6 +2,7 @@
    follows light/dark mode automatically. */
 .budget-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .budget-month-label { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--text-muted); }
+.budget-month-label select { min-width: 160px; }
 
 .budget-notice {
   background: #eef6fa; border: 1px solid #cfe6f0; color: #20414d; border-radius: var(--radius);

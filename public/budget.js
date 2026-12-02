@@ -7,6 +7,7 @@
     summary: null,
     txns: [],
     month: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7),
+    thisMonth: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7),
     loading: false,
     view: 'dashboard',
     trends: [],
@@ -66,10 +67,25 @@
 
   // ---------- Loading ----------
 
+  // Month drop-down: every month from the first bank transaction (at least the last 12)
+  // through this month, newest first.
+  function fillMonthSelect(firstMonth) {
+    const sel = $('budgetMonth');
+    const thisMonth = B.thisMonth;
+    const step = (m, n) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+    let oldest = step(thisMonth, -11);
+    if (firstMonth && firstMonth < oldest) oldest = firstMonth;
+    if (B.month < oldest) oldest = B.month;
+    const months = [];
+    for (let m = thisMonth; m >= oldest && months.length < 240; m = step(m, -1)) months.push(m);
+    if (B.month > thisMonth) months.unshift(B.month);
+    sel.innerHTML = months.map((m) => `<option value="${m}" ${m === B.month ? 'selected' : ''}>${esc(monthLabel(m))}</option>`).join('');
+    sel.value = B.month;
+  }
+
   async function loadBudgetTab() {
-    const monthInput = $('budgetMonth');
-    if (!monthInput.value) monthInput.value = B.month;
-    B.month = monthInput.value || B.month;
+    if (!$('budgetMonth').options.length) fillMonthSelect(null);
+    B.month = $('budgetMonth').value || B.month;
     try {
       const [status, summary, trends, tax, review] = await Promise.all([
         api('/api/budget/status'),
@@ -79,6 +95,7 @@
         api('/api/budget/review'),
       ]);
       Object.assign(B, { status, summary, trends, tax, review });
+      fillMonthSelect(status.firstMonth);
     } catch (e) {
       $('budgetPL').innerHTML = `<div class="empty-state">Could not load the budget: ${esc(e.message)}</div>`;
       return;

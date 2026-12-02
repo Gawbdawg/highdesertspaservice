@@ -31,6 +31,11 @@ router.get('/status', (req, res) => {
     categories: budget.CATEGORIES,
     budgets: store.getAll('budgets'),
     rules: store.getAll('budgetRules'),
+    // Earliest month with a bank transaction, for the Month drop-down.
+    firstMonth: store.getAll('bankTransactions').reduce((min, t) => {
+      const m = (t.date || '').slice(0, 7);
+      return m && (!min || m < min) ? m : min;
+    }, null),
   });
 });
 
