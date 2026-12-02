@@ -27,7 +27,7 @@ const todayRouter = require('./routes/today');
 const peopleRouter = require('./routes/people');
 const payRouter = require('./routes/pay');
 const budgetRouter = require('./routes/budget');
-const { startAutoBankSync } = require('./lib/budget');
+const { startAutoBankSync, fixIncomeDeposits } = require('./lib/budget');
 const stripeWebhookHandler = require('./routes/stripeWebhook');
 const { requireAdminAuth } = require('./lib/auth');
 const { startAutoCalendarSync } = require('./lib/autoSync');
@@ -120,5 +120,10 @@ app.listen(PORT, () => {
   // app itself is awake).
   startAutoCalendarSync();
   // Pull new bank transactions for the Budget tab every few hours (no-op until Plaid is set up).
+  // One-time: Stripe payouts and mobile deposits already saved become customer income.
+  try {
+    const fixed = fixIncomeDeposits();
+    if (fixed) console.log(`[budget] Marked ${fixed} Stripe / mobile deposit transaction(s) as customer income.`);
+  } catch (e) { console.error('[budget] income deposit cleanup failed:', e.message); }
   startAutoBankSync();
 });
