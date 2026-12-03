@@ -126,4 +126,6 @@ app.listen(PORT, () => {
     if (fixed) console.log(`[budget] Marked ${fixed} Stripe / mobile deposit transaction(s) as customer income.`);
   } catch (e) { console.error('[budget] income deposit cleanup failed:', e.message); }
   startAutoBankSync();
+  // Notice invoices owners paid online through Wave (no-op unless Wave is connected).
+  require('./lib/waveSync').startWavePaymentSync();
 });
