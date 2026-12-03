@@ -3,6 +3,7 @@ const store = require('../lib/store');
 const { checkPassword, hashPassword, sanitizeOwner, requireAdminAuth } = require('../lib/auth');
 const { requestLoginCode, verifyLoginCode } = require('../lib/emailLogin');
 const { notifyAdminNewAccount } = require('../lib/notifications');
+const stripe = require('../lib/stripeClient');
 const router = express.Router();
 
 // Lets a brand-new property owner create their own account instead of waiting on the
@@ -167,7 +168,7 @@ router.post('/admin-view/:id', requireAdminAuth, (req, res) => {
   if (!owner) return res.status(404).json({ error: 'Owner not found' });
   req.session.ownerId = owner.id;
   req.session.viaAdminView = true;
-  res.json({ ...sanitizeOwner(owner), viaAdminView: true });
+  res.json({ ...sanitizeOwner(owner), viaAdminView: true, onlinePayments: stripe.isConfigured() });
 });
 
 router.post('/logout', (req, res) => {
@@ -184,7 +185,8 @@ router.get('/me', (req, res) => {
     req.session = null;
     return res.status(401).json({ error: 'Not logged in' });
   }
-  res.json({ ...sanitizeOwner(owner), viaAdminView: !!req.session.viaAdminView });
+  // onlinePayments: false when Stripe isn't set up (High Desert), so the portal hides autopay.
+  res.json({ ...sanitizeOwner(owner), viaAdminView: !!req.session.viaAdminView, onlinePayments: stripe.isConfigured() });
 });
 
 module.exports = router;

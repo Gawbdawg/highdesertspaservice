@@ -18,6 +18,8 @@ const logoutBtn = document.getElementById('logoutBtn');
 let properties = [];
 let selectedPropertyId = null;
 let currentOwner = null;
+// False when the business hasn't set up Stripe: autopay can't work, so its card is hidden.
+let onlinePayments = true;
 let addonsCatalog = [];
 let selectedAddonIds = new Set();
 // Set right before a checkSession()/showDash() refresh triggered by adding or editing a
@@ -185,6 +187,7 @@ async function showDash(owner) {
   if (owner.viaAdminView) document.getElementById('adminViewingOwnerName').textContent = owner.name;
 
   currentOwner = owner;
+  onlinePayments = owner.onlinePayments !== false;
   renderAutopayCard();
   renderAccountSettings();
   handleAutopayRedirect();
@@ -1705,6 +1708,8 @@ function renderAutopayCard() {
   const statusEl = document.getElementById('autopayStatus');
   const enableBtn = document.getElementById('enableAutopayBtn');
   const disableBtn = document.getElementById('disableAutopayBtn');
+  const card = document.getElementById('autopayCard');
+  if (card) card.classList.toggle('hidden', !onlinePayments && !currentOwner.autopayEnabled);
   if (currentOwner.autopayEnabled) {
     const brand = currentOwner.autopayCardBrand
       ? currentOwner.autopayCardBrand.charAt(0).toUpperCase() + currentOwner.autopayCardBrand.slice(1)
