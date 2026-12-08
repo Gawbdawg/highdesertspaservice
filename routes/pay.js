@@ -6,9 +6,12 @@ const store = require('../lib/store');
 const stripe = require('../lib/stripeClient');
 const { invoiceDescription } = require('../lib/invoiceDescription');
 const { findInvoiceByPayRef, ensurePayToken } = require('../lib/payToken');
+const { limits } = require('../lib/rateLimit');
 const router = express.Router();
 
 // Drafts aren't public yet — only the office can preview them (Invoices → View).
+router.use(limits.publicPay);
+
 function isAdmin(req) {
   return !!(req.session && req.session.adminId && store.getById('admins', req.session.adminId));
 }
