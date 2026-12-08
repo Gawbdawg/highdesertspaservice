@@ -163,7 +163,7 @@ async function loadTodaySurface() {
     ? data.teamStatus.map((t) => `
         <div class="team-chip ${t.clockedIn ? 'clocked-in' : ''}">
           <span class="dot"></span>
-          <span class="name">${t.name}</span>
+          <span class="name">${escapeHtmlText(t.name)}</span>
           <span class="meta">${t.jobsCompletedToday}/${t.jobsToday} jobs today${t.clockedIn ? ' · clocked in' : ''}</span>
         </div>
       `).join('')
@@ -230,12 +230,12 @@ function escapeHtmlText(v) {
 
 function renderAttentionCard(card) {
   return `
-    <div class="attention-card" data-kind="${card.kind}" id="attn-${card.id}">
+    <div class="attention-card" data-kind="${escapeHtmlText(card.kind)}" id="attn-${escapeHtmlText(card.id)}">
       <div>
-        <div class="attn-title">${card.title}</div>
-        <div class="attn-subtitle">${card.subtitle}</div>
+        <div class="attn-title">${escapeHtmlText(card.title)}</div>
+        <div class="attn-subtitle">${escapeHtmlText(card.subtitle)}</div>
       </div>
-      <button class="btn small primary" onclick="resolveAttentionCard('${card.id}')">${card.actionLabel}</button>
+      <button class="btn small primary" onclick="resolveAttentionCard(${escapeHtmlText(JSON.stringify(String(card.id)))})">${escapeHtmlText(card.actionLabel)}</button>
     </div>
   `;
 }
@@ -284,7 +284,7 @@ async function loadPeopleDirectory() {
   try {
     peopleCache = await api('/api/people');
   } catch (e) {
-    document.getElementById('peopleList').innerHTML = `<div class="empty-state">Could not load People: ${e.message}</div>`;
+    document.getElementById('peopleList').innerHTML = `<div class="empty-state">Could not load People: ${escapeHtmlText(e.message)}</div>`;
     return;
   }
   renderPeopleList();
@@ -302,9 +302,9 @@ function renderPeopleList() {
   }
   const grid = document.getElementById('peopleList');
   grid.innerHTML = rows.length ? rows.map((p) => `
-    <div class="person-card" onclick="openPersonDetail('${p.type}', ${p.type === 'owner' ? p.ownerId : p.customerId})">
-      <div class="person-name">${p.name || 'Unnamed'}</div>
-      <div class="person-meta">${p.properties.length} propert${p.properties.length === 1 ? 'y' : 'ies'}${p.email ? ' · ' + p.email : ''}</div>
+    <div class="person-card" onclick="openPersonDetail(${escapeHtmlText(JSON.stringify(String(p.type)))}, ${p.type === 'owner' ? p.ownerId : p.customerId})">
+      <div class="person-name">${escapeHtmlText(p.name || 'Unnamed')}</div>
+      <div class="person-meta">${p.properties.length} propert${p.properties.length === 1 ? 'y' : 'ies'}${p.email ? ' · ' + escapeHtmlText(p.email) : ''}</div>
       <div class="person-row">
         <span class="person-meta">${[...new Set(p.properties.map((pr) => typeLabel(pr.type)))].join(', ') || '—'}</span>
         ${p.balanceDue > 0 ? `<span class="balance-due-pill">${money(p.balanceDue)} due</span>` : ''}
@@ -332,13 +332,13 @@ window.openPersonDetail = async (type, id) => {
   const bodyHtml = `
     <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
       <div class="portal-sub" style="margin:0;">${type === 'owner' ? 'Owner account' : 'Home (no linked owner account)'}</div>
-      <span class="sentiment-pill ${data.sentiment}">${sentimentLabel(data.sentiment)}${data.sentimentAiGenerated ? ' · AI' : ''}</span>
+      <span class="sentiment-pill ${escapeHtmlText(data.sentiment)}">${sentimentLabel(data.sentiment)}${data.sentimentAiGenerated ? ' · AI' : ''}</span>
     </div>
     <div class="profile-grid">
       <div class="profile-section">
         <h3>Contact</h3>
-        <div class="row"><span class="label">Email:</span> ${data.contact.email || '—'}</div>
-        <div class="row"><span class="label">Phone:</span> ${data.contact.phone || '—'}</div>
+        <div class="row"><span class="label">Email:</span> ${escapeHtmlText(data.contact.email || '—')}</div>
+        <div class="row"><span class="label">Phone:</span> ${escapeHtmlText(data.contact.phone || '—')}</div>
         ${type === 'owner' ? `
           <div class="row"><span class="label">Agreement:</span> ${data.contact.agreedToTerms ? 'Signed' : 'Not signed'}</div>
           <div class="row"><span class="label">Autopay:</span> ${data.contact.autopayEnabled ? 'On' : 'Off'}</div>
@@ -350,28 +350,28 @@ window.openPersonDetail = async (type, id) => {
       </div>
       <div class="profile-section">
         <h3>Properties (${data.properties.length})</h3>
-        ${data.properties.map((p) => `<div class="row">${p.name}${p.address ? ' — ' + p.address : ''}</div>`).join('') || '<div class="row" style="color:var(--text-faint);">None yet</div>'}
+        ${data.properties.map((p) => `<div class="row">${escapeHtmlText(p.name)}${p.address ? ' — ' + escapeHtmlText(p.address) : ''}</div>`).join('') || '<div class="row" style="color:var(--text-faint);">None yet</div>'}
       </div>
     </div>
     ${data.dosageRecommendation.length ? `
       <div class="profile-section" style="margin-top:14px;">
         <h3><span class="ripple-tag">✨ Ripple suggests</span><br/>Dosage recommendation</h3>
-        <div>${data.dosageRecommendation.map((r) => `<span class="dose-chip">${r.chemical}: ${r.amountOz} oz (~${r.amountTbsp} tbsp)</span>`).join('')}</div>
-        <div class="portal-hint" style="margin:8px 0 0;">Estimated from the most recent reading (${data.dosageRecommendation.map((r) => r.reason).join('; ')}). Always confirm with a fresh test before dosing.</div>
+        <div>${data.dosageRecommendation.map((r) => `<span class="dose-chip">${escapeHtmlText(r.chemical)}: ${escapeHtmlText(r.amountOz)} oz (~${escapeHtmlText(r.amountTbsp)} tbsp)</span>`).join('')}</div>
+        <div class="portal-hint" style="margin:8px 0 0;">Estimated from the most recent reading (${data.dosageRecommendation.map((r) => escapeHtmlText(r.reason)).join('; ')}). Always confirm with a fresh test before dosing.</div>
       </div>
     ` : ''}
     ${data.equipment.length ? `
       <div class="profile-section" style="margin-top:14px;">
         <h3>Equipment</h3>
-        ${data.equipment.map((e) => `<div class="row">${e.propertyName}: ${[e.brand, e.model].filter(Boolean).join(' ') || 'On file'}${e.filterLastChanged ? ` · Filter changed ${e.filterLastChanged}` : ''}</div>`).join('')}
+        ${data.equipment.map((e) => `<div class="row">${escapeHtmlText(e.propertyName)}: ${escapeHtmlText([e.brand, e.model].filter(Boolean).join(' ') || 'On file')}${e.filterLastChanged ? ` · Filter changed ${escapeHtmlText(e.filterLastChanged)}` : ''}</div>`).join('')}
       </div>
     ` : ''}
     <div class="profile-section" style="margin-top:14px;">
       <h3>Service history</h3>
       ${data.history.length ? data.history.map((v) => `
         <div class="visit-item">
-          <div class="visit-head"><span>${v.date} — ${v.technician}</span><span>${v.serviceType || ''}</span></div>
-          <div class="visit-summary">${v.summary}${v.summaryAiGenerated ? ' <span class="ripple-tag">✨</span>' : ''}</div>
+          <div class="visit-head"><span>${escapeHtmlText(v.date)} — ${escapeHtmlText(v.technician)}</span><span>${escapeHtmlText(v.serviceType || '')}</span></div>
+          <div class="visit-summary">${escapeHtmlText(v.summary)}${v.summaryAiGenerated ? ' <span class="ripple-tag">✨</span>' : ''}</div>
         </div>
       `).join('') : '<div class="row" style="color:var(--text-faint);">No completed visits yet.</div>'}
     </div>
@@ -412,9 +412,9 @@ async function loadTeamPulseSurface() {
   cardsEl.innerHTML = data.cards.length ? data.cards.map((c) => `
     <div class="tech-card" onclick="toggleTechCard(${c.technicianId})">
       <div class="tech-card-head">
-        <div class="tech-avatar">${(c.name || '?')[0].toUpperCase()}</div>
+        <div class="tech-avatar">${escapeHtmlText((c.name || '?')[0].toUpperCase())}</div>
         <div>
-          <div class="tech-name">${c.name}</div>
+          <div class="tech-name">${escapeHtmlText(c.name)}</div>
           <div class="tech-meta">${c.jobsThisWeek} job${c.jobsThisWeek === 1 ? '' : 's'} this week</div>
         </div>
         <span class="tech-clock-badge ${c.clockedIn ? 'in' : 'out'}">${c.clockedIn ? 'Clocked in' : 'Clocked out'}</span>
@@ -448,7 +448,7 @@ async function loadMoneyQueue() {
   try {
     invoices = await api('/api/invoices');
   } catch (e) {
-    document.getElementById('moneyQueue').innerHTML = `<div class="attention-empty">Could not load invoices: ${e.message}</div>`;
+    document.getElementById('moneyQueue').innerHTML = `<div class="attention-empty">Could not load invoices: ${escapeHtmlText(e.message)}</div>`;
     return;
   }
   state.invoices = invoices;
@@ -477,8 +477,8 @@ async function loadMoneyQueue() {
   document.getElementById('moneyQueue').innerHTML = queueItems.length ? queueItems.map((i) => `
     <div class="attention-card" data-kind="unpaid_invoice">
       <div>
-        <div class="attn-title">${i.customerName} — ${money(i.amount)}</div>
-        <div class="attn-subtitle">${i.__kind === 'draft' ? 'Draft — not sent yet' : `Overdue since ${i.dueDate}`}</div>
+        <div class="attn-title">${escapeHtmlText(i.customerName)} — ${money(i.amount)}</div>
+        <div class="attn-subtitle">${i.__kind === 'draft' ? 'Draft — not sent yet' : `Overdue since ${escapeHtmlText(i.dueDate)}`}</div>
       </div>
       <div style="display:flex; gap:6px;">
         ${i.__kind === 'draft'
@@ -490,7 +490,7 @@ async function loadMoneyQueue() {
   `).join('') : '<div class="attention-empty">Nothing needs action — every invoice is sent or paid.</div>';
 
   document.getElementById('moneySettled').innerHTML = paidRecent.length
-    ? paidRecent.map((i) => `<div class="settled-row"><span>${i.customerName}</span><span>${money(i.amount)} · Paid ${i.issuedDate || ''}</span></div>`).join('')
+    ? paidRecent.map((i) => `<div class="settled-row"><span>${escapeHtmlText(i.customerName)}</span><span>${money(i.amount)} · Paid ${escapeHtmlText(i.issuedDate || '')}</span></div>`).join('')
     : '<div class="settled-row" style="justify-content:center; color:var(--text-faint);">No paid invoices yet.</div>';
 }
 window.sendInvoiceFromQueue = async (id) => {
@@ -537,7 +537,7 @@ function filterDaysRemaining(equipment) {
 function filterBadge(c) {
   const eq = c.equipment;
   if (!eq || (!eq.brand && !eq.model && !eq.filterType)) return '<span style="color:#9aa9ae;">—</span>';
-  const label = [eq.brand, eq.model].filter(Boolean).join(' ') || eq.filterType || 'On file';
+  const label = escapeHtmlText([eq.brand, eq.model].filter(Boolean).join(' ') || eq.filterType || 'On file');
   const days = filterDaysRemaining(eq);
   if (days === null) return label;
   if (days < 0) return `${label} <span class="badge cancelled" title="Filter change overdue">Filter overdue</span>`;
@@ -552,7 +552,7 @@ function filterBadge(c) {
 function addressStatusBadge(c) {
   if (!c.address) return '';
   if (c.lat != null && c.lng != null) {
-    return `<span class="badge completed" title="${c.geocodedAddress || 'Located'}">✓ Located</span>`;
+    return `<span class="badge completed" title="${escapeHtmlText(c.geocodedAddress || 'Located')}">✓ Located</span>`;
   }
   if (c.addressVerified === false) {
     return '<span class="badge cancelled" title="Could not find this address on the map — double check for typos, or open Edit and re-save">⚠ Not located</span>';
@@ -576,15 +576,15 @@ function renderCustomerTable() {
   const tbody = document.querySelector('#customerTable tbody');
   tbody.innerHTML = rows.map((c) => `
     <tr>
-      <td>${c.name}</td>
+      <td>${escapeHtmlText(c.name)}</td>
       <td><span class="badge ${typeBadgeClass(c.type)}">${typeLabel(c.type)}</span></td>
       <td>${recurringCell(c)}</td>
-      <td>${c.phone || ''}</td>
-      <td>${c.email || ''}</td>
-      <td>${c.address || ''} ${addressStatusBadge(c)}</td>
+      <td>${escapeHtmlText(c.phone || '')}</td>
+      <td>${escapeHtmlText(c.email || '')}</td>
+      <td>${escapeHtmlText(c.address || '')} ${addressStatusBadge(c)}</td>
       <td>${filterBadge(c)}</td>
-      <td>${c.notes || ''}</td>
-      <td>${c.ownerName || '—'}</td>
+      <td>${escapeHtmlText(c.notes || '')}</td>
+      <td>${escapeHtmlText(c.ownerName || '—')}</td>
       <td>
         <button class="btn small" onclick="viewCustomerProfile(${c.id})">View</button>
         ${c.ownerId ? `<button class="btn small" onclick="viewOwnerPortal(${c.ownerId})">View portal</button>` : ''}
@@ -605,9 +605,9 @@ function recurringCell(c) {
   if (r.upcomingCount > 0) {
     return `<span class="badge completed">Yes</span>`
       + `<div class="job-meta">${r.seriesCount} recurring service${r.seriesCount === 1 ? '' : 's'} · ${r.upcomingCount} upcoming visit${r.upcomingCount === 1 ? '' : 's'}`
-      + `${freq ? ' · ' + freq : ''}<br>Next: ${r.nextDate}</div>`;
+      + `${freq ? ' · ' + escapeHtmlText(freq) : ''}<br>Next: ${escapeHtmlText(r.nextDate)}</div>`;
   }
-  return `<span class="badge cancelled">No</span>${freq ? `<div class="job-meta">Frequency set to ${freq.toLowerCase()}, but nothing is scheduled</div>` : ''}`;
+  return `<span class="badge cancelled">No</span>${freq ? `<div class="job-meta">Frequency set to ${escapeHtmlText(freq.toLowerCase())}, but nothing is scheduled</div>` : ''}`;
 }
 
 window.viewOwnerPortal = async (ownerId) => {
@@ -627,7 +627,7 @@ document.getElementById('customerSearch').addEventListener('input', renderCustom
 
 function ownerSelectOptions(selectedId) {
   const options = state.owners.map((o) =>
-    `<option value="${o.id}" ${o.id === selectedId ? 'selected' : ''}>${o.name}${o.username ? ' (' + o.username + ')' : ''}</option>`
+    `<option value="${o.id}" ${o.id === selectedId ? 'selected' : ''}>${escapeHtmlText(o.name)}${o.username ? ' (' + escapeHtmlText(o.username) + ')' : ''}</option>`
   ).join('');
   return `<option value="">No owner account</option>${options}<option value="__new__">+ Create new owner account…</option>`;
 }
@@ -648,14 +648,14 @@ function customerForm(c = {}) {
         if (ownerRate !== undefined) context.push(`owner default: ${money(ownerRate)}`);
         return `
           <label style="flex-direction:row; align-items:center; justify-content:space-between; gap:10px;">
-            <span>${s.name} <span style="color:var(--text-faint); font-weight:400;">(${context.join(' · ')})</span></span>
+            <span>${escapeHtmlText(s.name)} <span style="color:var(--text-faint); font-weight:400;">(${escapeHtmlText(context.join(' · '))})</span></span>
             <input type="number" step="0.01" style="width:110px;" id="f_hprice_${s.id}" value="${homePricing[s.id] !== undefined ? homePricing[s.id] : ''}" placeholder="default" />
           </label>
         `;
       }).join('')
     : '<div class="portal-hint" style="margin:0;">Add a frequency-priced service in Settings → Service catalog first, then come back here to set this home\'s custom price for it.</div>';
   return `
-    <label>Name<input id="f_name" value="${c.name || ''}" /></label>
+    <label>Name<input id="f_name" value="${escapeHtmlText(c.name || '')}" /></label>
     <label>Type
       <select id="f_type">
         <option value="residential" ${(c.type || 'residential') === 'residential' ? 'selected' : ''}>Residential</option>
@@ -663,12 +663,12 @@ function customerForm(c = {}) {
         <option value="repair" ${c.type === 'repair' ? 'selected' : ''}>Repair</option>
       </select>
     </label>
-    <label>Phone<input id="f_phone" value="${c.phone || ''}" /></label>
-    <label>Email<input id="f_email" value="${c.email || ''}" /></label>
-    <label>Address (required)<input id="f_address" value="${c.address || ''}" onblur="verifyAddressField()" /></label>
+    <label>Phone<input id="f_phone" value="${escapeHtmlText(c.phone || '')}" /></label>
+    <label>Email<input id="f_email" value="${escapeHtmlText(c.email || '')}" /></label>
+    <label>Address (required)<input id="f_address" value="${escapeHtmlText(c.address || '')}" onblur="verifyAddressField()" /></label>
     <div id="addressVerifyStatus" class="portal-sub" style="margin:-6px 0 0;">${
       c.address && c.lat != null && c.lng != null
-        ? (c.addressManuallyPinned ? `📍 Manually placed on the map: ${c.geocodedAddress || c.address}` : `✓ Located: ${c.geocodedAddress || c.address}`)
+        ? (c.addressManuallyPinned ? `📍 Manually placed on the map: ${escapeHtmlText(c.geocodedAddress || c.address)}` : `✓ Located: ${escapeHtmlText(c.geocodedAddress || c.address)}`)
         : ''
     }</div>
     <div id="addressMap" class="hidden" style="height:200px; border-radius:8px; margin:0 0 4px; overflow:hidden;"></div>
@@ -682,9 +682,9 @@ function customerForm(c = {}) {
       </select>
     </label>
     <label id="f_customFreqWrap" style="${c.serviceFrequency === 'custom' ? '' : 'display:none;'}">Custom — every N days
-      <input type="number" min="1" id="f_customFrequencyDays" value="${c.customFrequencyDays || ''}" placeholder="e.g. 21" />
+      <input type="number" min="1" id="f_customFrequencyDays" value="${escapeHtmlText(c.customFrequencyDays || '')}" placeholder="e.g. 21" />
     </label>
-    <label>Notes<textarea id="f_notes" rows="3">${c.notes || ''}</textarea></label>
+    <label>Notes<textarea id="f_notes" rows="3">${escapeHtmlText(c.notes || '')}</textarea></label>
     <label style="flex-direction:row; align-items:flex-start; gap:8px; font-weight:400;">
       <input type="checkbox" id="f_icalIgnoreBlocks" style="margin-top:3px;" ${c.icalIgnoreBlocks ? 'checked' : ''} />
       <span>Ignore blocked dates for cleanings <span style="color:var(--text-faint);">(for owners with a 24-hour advance-notice setting — short "Not available" blocks of up to 2 nights won't schedule a hot tub cleaning. Real reservations and longer blocked stretches still do.)</span></span>
@@ -693,17 +693,17 @@ function customerForm(c = {}) {
     <div style="display:flex; flex-direction: column; gap: 12px; border-top: 1px solid #eef1f2; padding-top: 12px;">
       <div style="font-size:13px; font-weight:600; color:#33505c;">Hot tub equipment (optional)</div>
       <div style="display:flex; gap:10px;">
-        <label style="flex:1;">Brand<input id="f_eqBrand" value="${eq.brand || ''}" placeholder="e.g. Jacuzzi" /></label>
-        <label style="flex:1;">Model<input id="f_eqModel" value="${eq.model || ''}" /></label>
+        <label style="flex:1;">Brand<input id="f_eqBrand" value="${escapeHtmlText(eq.brand || '')}" placeholder="e.g. Jacuzzi" /></label>
+        <label style="flex:1;">Model<input id="f_eqModel" value="${escapeHtmlText(eq.model || '')}" /></label>
       </div>
       <div style="display:flex; gap:10px;">
-        <label style="flex:1;">Serial number<input id="f_eqSerial" value="${eq.serialNumber || ''}" /></label>
-        <label style="flex:1;">Capacity (gallons)<input id="f_eqCapacity" value="${eq.capacityGallons || ''}" /></label>
+        <label style="flex:1;">Serial number<input id="f_eqSerial" value="${escapeHtmlText(eq.serialNumber || '')}" /></label>
+        <label style="flex:1;">Capacity (gallons)<input id="f_eqCapacity" value="${escapeHtmlText(eq.capacityGallons || '')}" /></label>
       </div>
-      <label>Install date<input type="date" id="f_eqInstallDate" value="${eq.installDate || ''}" /></label>
+      <label>Install date<input type="date" id="f_eqInstallDate" value="${escapeHtmlText(eq.installDate || '')}" /></label>
       <div style="display:flex; gap:10px;">
-        <label style="flex:1;">Filter type/size<input id="f_eqFilterType" value="${eq.filterType || ''}" placeholder="e.g. Pleatco PWW50" /></label>
-        <label style="flex:1;">Filter last changed<input type="date" id="f_eqFilterChanged" value="${eq.filterLastChanged || ''}" /></label>
+        <label style="flex:1;">Filter type/size<input id="f_eqFilterType" value="${escapeHtmlText(eq.filterType || '')}" placeholder="e.g. Pleatco PWW50" /></label>
+        <label style="flex:1;">Filter last changed<input type="date" id="f_eqFilterChanged" value="${escapeHtmlText(eq.filterLastChanged || '')}" /></label>
       </div>
       <label>Filter change reminder
         <select id="f_eqFilterInterval">
@@ -714,7 +714,7 @@ function customerForm(c = {}) {
           <option value="365" ${String(eq.filterIntervalDays) === '365' ? 'selected' : ''}>Every year</option>
         </select>
       </label>
-      <label>Equipment notes<textarea id="f_eqNotes" rows="2">${eq.notes || ''}</textarea></label>
+      <label>Equipment notes<textarea id="f_eqNotes" rows="2">${escapeHtmlText(eq.notes || '')}</textarea></label>
     </div>
 
     <div style="display:flex; flex-direction: column; gap: 12px; border-top: 1px solid #eef1f2; padding-top: 12px;">
@@ -776,7 +776,7 @@ function showAddressMap(lat, lng, label) {
   }
   addressMapInstance = L.map('addressMap').setView([lat, lng], 16);
   L.tileLayer(OSM_TILE_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(addressMapInstance);
-  L.marker([lat, lng]).addTo(addressMapInstance).bindPopup(label || '');
+  L.marker([lat, lng]).addTo(addressMapInstance).bindPopup(escapeHtmlText(label || ''));
   setTimeout(() => addressMapInstance && addressMapInstance.invalidateSize(), 0);
 }
 
@@ -825,7 +825,7 @@ window.verifyAddressField = async () => {
     const result = await api('/api/customers/verify-address', { method: 'POST', body: JSON.stringify({ address }) });
     lastVerifiedAddress = address;
     if (result.found) {
-      statusEl.innerHTML = `<span style="color:#256b32;">✓ Found: ${result.displayName}</span>`;
+      statusEl.innerHTML = `<span style="color:#256b32;">✓ Found: ${escapeHtmlText(result.displayName)}</span>`;
       showAddressMap(result.lat, result.lng, result.displayName);
     } else {
       statusEl.innerHTML = `<span style="color:#a3382f;">⚠ Couldn't find this address automatically — click the map below to mark the exact spot, and we'll save that location instead.</span>`;
@@ -967,7 +967,7 @@ window.viewCustomerProfile = async (id) => {
   const hasEquipment = eq.brand || eq.model || eq.filterType;
 
   const apptRows = (c.appointments || []).map((a) => {
-    const chem = [a.chlorine && `Cl ${a.chlorine}`, a.ph && `pH ${a.ph}`, a.alkalinity && `Alk ${a.alkalinity}`].filter(Boolean).join(' · ');
+    const chem = [a.chlorine && `Cl ${escapeHtmlText(a.chlorine)}`, a.ph && `pH ${escapeHtmlText(a.ph)}`, a.alkalinity && `Alk ${escapeHtmlText(a.alkalinity)}`].filter(Boolean).join(' · ');
     const photoCount = (a.photos || []).length;
     return `
       <div class="profile-history-item">
@@ -975,7 +975,7 @@ window.viewCustomerProfile = async (id) => {
           <strong>${niceDateShort(a.date)}</strong>
           <span class="badge ${a.status}">${a.status}</span>
         </div>
-        <div style="color:#5a7078;">${a.serviceType || ''}${a.technicianName ? ' · ' + a.technicianName : ''}</div>
+        <div style="color:#5a7078;">${escapeHtmlText(a.serviceType || '')}${a.technicianName ? ' · ' + escapeHtmlText(a.technicianName) : ''}</div>
         ${chem ? `<div style="color:#5a7078;">${chem}</div>` : ''}
         ${photoCount ? `<div style="color:#5a7078;">${photoCount} photo(s)</div>` : ''}
       </div>
@@ -988,7 +988,7 @@ window.viewCustomerProfile = async (id) => {
         <strong>${money(i.amount)}</strong>
         <span class="badge ${i.status}">${i.status}</span>
       </div>
-      <div style="color:#5a7078;">${i.issuedDate || ''}${i.dueDate ? ' · due ' + i.dueDate : ''}</div>
+      <div style="color:#5a7078;">${escapeHtmlText(i.issuedDate || '')}${i.dueDate ? ' · due ' + escapeHtmlText(i.dueDate) : ''}</div>
     </div>
   `).join('') || '<div class="empty-state">No invoices yet.</div>';
 
@@ -997,20 +997,20 @@ window.viewCustomerProfile = async (id) => {
       <div class="profile-section">
         <h3>Contact</h3>
         <div class="row"><span class="label">Type:</span> ${typeLabel(c.type)}</div>
-        <div class="row"><span class="label">Phone:</span> ${c.phone || '—'}</div>
-        <div class="row"><span class="label">Email:</span> ${c.email || '—'}</div>
-        <div class="row"><span class="label">Address:</span> ${c.address || '—'} ${addressStatusBadge(c)}</div>
-        <div class="row"><span class="label">Service frequency:</span> ${frequencyLabel(c)}</div>
-        <div class="row"><span class="label">Owner:</span> ${c.ownerName || '—'}</div>
-        ${c.notes ? `<div class="row"><span class="label">Notes:</span> ${c.notes}</div>` : ''}
+        <div class="row"><span class="label">Phone:</span> ${escapeHtmlText(c.phone || '—')}</div>
+        <div class="row"><span class="label">Email:</span> ${escapeHtmlText(c.email || '—')}</div>
+        <div class="row"><span class="label">Address:</span> ${escapeHtmlText(c.address || '—')} ${addressStatusBadge(c)}</div>
+        <div class="row"><span class="label">Service frequency:</span> ${escapeHtmlText(frequencyLabel(c))}</div>
+        <div class="row"><span class="label">Owner:</span> ${escapeHtmlText(c.ownerName || '—')}</div>
+        ${c.notes ? `<div class="row"><span class="label">Notes:</span> ${escapeHtmlText(c.notes)}</div>` : ''}
       </div>
       <div class="profile-section">
         <h3>Equipment</h3>
         ${hasEquipment ? `
-          <div class="row"><span class="label">Model:</span> ${[eq.brand, eq.model].filter(Boolean).join(' ') || '—'}</div>
-          <div class="row"><span class="label">Serial:</span> ${eq.serialNumber || '—'}</div>
-          <div class="row"><span class="label">Capacity:</span> ${eq.capacityGallons ? eq.capacityGallons + ' gal' : '—'}</div>
-          <div class="row"><span class="label">Filter:</span> ${eq.filterType || '—'}</div>
+          <div class="row"><span class="label">Model:</span> ${escapeHtmlText([eq.brand, eq.model].filter(Boolean).join(' ') || '—')}</div>
+          <div class="row"><span class="label">Serial:</span> ${escapeHtmlText(eq.serialNumber || '—')}</div>
+          <div class="row"><span class="label">Capacity:</span> ${eq.capacityGallons ? escapeHtmlText(eq.capacityGallons) + ' gal' : '—'}</div>
+          <div class="row"><span class="label">Filter:</span> ${escapeHtmlText(eq.filterType || '—')}</div>
           <div class="row"><span class="label">Filter status:</span> ${filterBadge(c)}</div>
         ` : '<div class="row" style="color:#7a8f97;">No equipment on file yet.</div>'}
       </div>
@@ -1027,7 +1027,7 @@ window.viewCustomerProfile = async (id) => {
     </div>
     <div class="modal-actions">
       <button class="btn" onclick="closeModal()">Close</button>
-      ${c.serviceFrequency ? `<button class="btn" onclick="openScheduleRecurringModal(${c.id}, '${c.name.replace(/'/g, "\\'")}')">Schedule recurring visits</button>` : ''}
+      ${c.serviceFrequency ? `<button class="btn" onclick="openScheduleRecurringModal(${c.id}, ${escapeHtmlText(JSON.stringify(c.name))})">Schedule recurring visits</button>` : ''}
       <button class="btn primary" onclick="closeModal(); editCustomer(${c.id});">Edit home</button>
     </div>
   `;
@@ -1052,7 +1052,7 @@ window.openScheduleRecurringModal = async (customerId, customerName) => {
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
   const defaultServiceId = priorAppt ? priorAppt.serviceId : (state.services.length === 1 ? state.services[0].id : '');
   const html = `
-    <p class="portal-sub" style="margin:0 0 8px;">Generates the actual recurring visits on the calendar from this customer's saved service frequency (${frequencyLabel(state.customers.find((x) => x.id === customerId) || {})}), starting from a date you pick below.</p>
+    <p class="portal-sub" style="margin:0 0 8px;">Generates the actual recurring visits on the calendar from this customer's saved service frequency (${escapeHtmlText(frequencyLabel(state.customers.find((x) => x.id === customerId) || {}))}), starting from a date you pick below.</p>
     <label>First visit date<input type="date" id="f_srDate" value="${todayStr()}" /></label>
     <!-- Jobs aren't scheduled to a time slot, just a day (see the main appointment form
          for the same pattern) — this hidden field just keeps older sort-by-time
@@ -1062,7 +1062,7 @@ window.openScheduleRecurringModal = async (customerId, customerName) => {
     <label>Service <span style="font-weight:400; color:#7a8f97;">(picks a price for auto-invoicing — leaving this on "Custom / none" means these visits won't invoice automatically when completed)</span>
       <select id="f_srService">
         <option value="">Custom / none</option>
-        ${state.services.map((s) => `<option value="${s.id}" ${String(s.id) === String(defaultServiceId) ? 'selected' : ''}>${s.name}</option>`).join('')}
+        ${state.services.map((s) => `<option value="${s.id}" ${String(s.id) === String(defaultServiceId) ? 'selected' : ''}>${escapeHtmlText(s.name)}</option>`).join('')}
       </select>
     </label>
     <div id="scheduleRecurringError" class="portal-error hidden"></div>
@@ -1134,19 +1134,19 @@ function renderOwnerTable() {
   const tbody = document.querySelector('#ownerTable tbody');
   tbody.innerHTML = owners.map((o) => `
     <tr>
-      <td>${o.name} ${recentSelfSignupBadge(o)}</td>
+      <td>${escapeHtmlText(o.name)} ${recentSelfSignupBadge(o)}</td>
       <td>${ownerTypeBadges(o.propertyTypes)}</td>
-      <td>${o.phone || ''}</td>
-      <td>${o.email || ''}</td>
-      <td>${o.username || '—'}</td>
+      <td>${escapeHtmlText(o.phone || '')}</td>
+      <td>${escapeHtmlText(o.email || '')}</td>
+      <td>${escapeHtmlText(o.username || '—')}</td>
       <td>${o.propertyCount}</td>
       <td>${o.billingMode === 'monthly' ? `<span class="badge draft">Monthly${o.monthlyBundleScope === 'property' ? ' — per house' : ''}</span>` : '<span class="badge scheduled">Per job</span>'}</td>
       <td>${o.autopayEnabled
-        ? `<span class="badge completed">On${o.autopayCardLast4 ? ` · ${(o.autopayCardBrand || 'card').replace(/^\w/, (c) => c.toUpperCase())} ${o.autopayCardLast4}` : ''}</span>`
+        ? `<span class="badge completed">On${o.autopayCardLast4 ? ` · ${escapeHtmlText((o.autopayCardBrand || 'card').replace(/^\w/, (c) => c.toUpperCase()))} ${escapeHtmlText(o.autopayCardLast4)}` : ''}</span>`
         : '<span style="color:var(--text-faint); font-size:12px;">Off</span>'}</td>
       <td>${o.hasPassword ? '<span class="badge completed">Yes</span>' : '<span class="badge scheduled">Not set</span>'}</td>
       <td>
-        ${o.billingMode === 'monthly' ? `<button class="btn small primary" onclick="generateMonthlyInvoice(${o.id}, '${o.name.replace(/'/g, "\\'")}')">Generate monthly invoice</button>` : ''}
+        ${o.billingMode === 'monthly' ? `<button class="btn small primary" onclick="generateMonthlyInvoice(${o.id}, ${escapeHtmlText(JSON.stringify(o.name))})">Generate monthly invoice</button>` : ''}
         <button class="btn small" onclick="viewOwnerPortal(${o.id})">View portal</button>
         <button class="btn small" onclick="editOwner(${o.id})">Edit</button>
         <button class="btn small danger" onclick="deleteOwner(${o.id})">Delete</button>
@@ -1180,16 +1180,16 @@ function ownerForm(o = {}) {
   const pricingRows = frequencyServices.length
     ? frequencyServices.map((s) => `
         <label style="flex-direction:row; align-items:center; justify-content:space-between; gap:10px;">
-          <span>${s.name} <span style="color:var(--text-faint); font-weight:400;">(catalog: ${money(s.defaultPrice)})</span></span>
+          <span>${escapeHtmlText(s.name)} <span style="color:var(--text-faint); font-weight:400;">(catalog: ${money(s.defaultPrice)})</span></span>
           <input type="number" step="0.01" style="width:110px;" id="f_price_${s.id}" value="${pricing[s.id] !== undefined ? pricing[s.id] : ''}" placeholder="default" />
         </label>
       `).join('')
     : '<div class="portal-hint" style="margin:0;">Add a frequency-priced service in Settings → Service catalog first, then come back here to set this owner\'s custom price for it.</div>';
   return `
-    <label>Name (required)<input id="f_oname" value="${o.name || ''}" /></label>
-    <label>Phone<input id="f_ophone" value="${o.phone || ''}" /></label>
-    <label>Email<input id="f_oemail" value="${o.email || ''}" /></label>
-    <label>Username<input id="f_ousername" value="${o.username || ''}" autocomplete="off" /></label>
+    <label>Name (required)<input id="f_oname" value="${escapeHtmlText(o.name || '')}" /></label>
+    <label>Phone<input id="f_ophone" value="${escapeHtmlText(o.phone || '')}" /></label>
+    <label>Email<input id="f_oemail" value="${escapeHtmlText(o.email || '')}" /></label>
+    <label>Username<input id="f_ousername" value="${escapeHtmlText(o.username || '')}" autocomplete="off" /></label>
     <label>Password ${o.id ? '<span style="font-weight:400;">(leave blank to keep current)</span>' : ''}<input type="password" id="f_opassword" autocomplete="new-password" /></label>
     <label>Billing
       <select id="f_obillingMode" onchange="window.toggleOwnerBundleScope()">
@@ -1347,11 +1347,11 @@ async function loadTechnicians() {
   const tbody = document.querySelector('#techTable tbody');
   tbody.innerHTML = state.technicians.map((t) => `
     <tr>
-      <td>${t.name}</td>
-      <td>${t.phone || ''}</td>
-      <td>${t.email || ''}</td>
+      <td>${escapeHtmlText(t.name)}</td>
+      <td>${escapeHtmlText(t.phone || '')}</td>
+      <td>${escapeHtmlText(t.email || '')}</td>
       <td>${t.hourlyRate ? money(t.hourlyRate) + '/hr' : '<span style="color:var(--text-faint);">Not set</span>'}</td>
-      <td>${t.username || '—'}</td>
+      <td>${escapeHtmlText(t.username || '—')}</td>
       <td>${t.hasPassword ? '<span class="badge completed">Yes</span>' : '<span class="badge scheduled">Not set</span>'}</td>
       <td>${renderTechTimeOff(t)}</td>
       <td>
@@ -1390,13 +1390,13 @@ window.viewTechPortal = async (id) => {
 
 function techForm(t = {}) {
   return `
-    <label>Name<input id="f_tname" value="${t.name || ''}" /></label>
-    <label>Phone<input id="f_tphone" value="${t.phone || ''}" /></label>
-    <label>Email<input id="f_temail" value="${t.email || ''}" /></label>
+    <label>Name<input id="f_tname" value="${escapeHtmlText(t.name || '')}" /></label>
+    <label>Phone<input id="f_tphone" value="${escapeHtmlText(t.phone || '')}" /></label>
+    <label>Email<input id="f_temail" value="${escapeHtmlText(t.email || '')}" /></label>
     <label>Hourly rate <span style="font-weight:400; color:var(--text-faint);">(used to compute pay from clocked hours)</span><input type="number" step="0.01" min="0" id="f_thourlyrate" value="${t.hourlyRate || ''}" placeholder="e.g. 22.00" /></label>
     <div style="display:flex; flex-direction: column; gap: 12px; border-top: 1px solid #eef1f2; padding-top: 12px;">
       <div style="font-size:13px; font-weight:600; color:#33505c;">Technician portal login</div>
-      <label>Username<input id="f_tusername" value="${t.username || ''}" autocomplete="off" /></label>
+      <label>Username<input id="f_tusername" value="${escapeHtmlText(t.username || '')}" autocomplete="off" /></label>
       <label>Password ${t.id ? '<span style="font-weight:400;">(leave blank to keep current)</span>' : ''}<input type="password" id="f_tpassword" autocomplete="new-password" /></label>
     </div>
     <div class="modal-actions">
@@ -1463,7 +1463,7 @@ async function loadTimesheets() {
   const techSelect = document.getElementById('timesheetTechFilter');
   if (techSelect.options.length <= 1) {
     techSelect.innerHTML = '<option value="">All technicians</option>' +
-      state.technicians.map((t) => `<option value="${t.id}">${t.name}</option>`).join('');
+      state.technicians.map((t) => `<option value="${t.id}">${escapeHtmlText(t.name)}</option>`).join('');
   }
 
   const params = new URLSearchParams();
@@ -1499,14 +1499,14 @@ async function loadTimesheets() {
   const tbody = document.querySelector('#timesheetTable tbody');
   tbody.innerHTML = timesheetDays.map((d) => `
     <tr>
-      <td>${d.technicianName}</td>
+      <td>${escapeHtmlText(d.technicianName)}</td>
       <td>${niceDateShort(d.date)}${d.stillClockedIn ? ' <span class="badge scheduled">Clocked in</span>' : ''}</td>
       <td>${d.hours}</td>
       <td>${money(d.gasStipend)}</td>
       <td>${money(d.wages)}</td>
       <td><strong>${money(d.pay)}</strong></td>
       <td>
-        <button class="btn small" onclick="editTimesheetDay('${d.technicianId}', '${d.date}')">Edit</button>
+        <button class="btn small" onclick="editTimesheetDay(${escapeHtmlText(JSON.stringify(String(d.technicianId)))}, ${escapeHtmlText(JSON.stringify(String(d.date)))})">Edit</button>
       </td>
     </tr>
   `).join('') || '<tr><td colspan="7" class="empty-state">No time entries yet.</td></tr>';
@@ -1527,7 +1527,7 @@ window.editTimesheetDay = (technicianId, date) => {
       <label style="flex:1; min-width:160px;">Clock in<input type="datetime-local" id="tsIn${e.id}" value="${toLocalInputValue(e.clockInAt)}" /></label>
       <label style="flex:1; min-width:160px;">Clock out<input type="datetime-local" id="tsOut${e.id}" value="${e.clockOutAt ? toLocalInputValue(e.clockOutAt) : ''}" /></label>
       <label style="display:flex; align-items:center; gap:6px; margin-bottom:8px;"><input type="checkbox" id="tsGas${e.id}" ${e.gasStipendAdded ? 'checked' : ''} /> Gas stipend</label>
-      <button class="btn small danger" onclick="deleteTimesheetEntry(${e.id}, '${technicianId}', '${date}')">Delete session</button>
+      <button class="btn small danger" onclick="deleteTimesheetEntry(${e.id}, ${escapeHtmlText(JSON.stringify(String(technicianId)))}, ${escapeHtmlText(JSON.stringify(String(date)))})">Delete session</button>
     </div>
   `).join('');
   openModal(`Edit hours — ${day.technicianName}, ${niceDateShort(date)}`, `
@@ -1573,7 +1573,7 @@ window.deleteTimesheetEntry = async (entryId, technicianId, date) => {
 
 document.getElementById('newTimeEntryBtn').addEventListener('click', () => {
   openModal('Add time entry', `
-    <label>Technician<select id="ntTech">${state.technicians.map((t) => `<option value="${t.id}">${t.name}</option>`).join('')}</select></label>
+    <label>Technician<select id="ntTech">${state.technicians.map((t) => `<option value="${t.id}">${escapeHtmlText(t.name)}</option>`).join('')}</select></label>
     <label>Clock in<input type="datetime-local" id="ntIn" /></label>
     <label>Clock out <span style="font-weight:400; color:var(--text-faint);">(leave blank if still clocked in)</span><input type="datetime-local" id="ntOut" /></label>
     <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" id="ntGas" /> Gas stipend for this day</label>
@@ -1615,7 +1615,7 @@ async function loadPayouts() {
   const techSelect = document.getElementById('payoutTechFilter');
   if (techSelect.options.length <= 1) {
     techSelect.innerHTML = '<option value="">All technicians</option>' +
-      state.technicians.map((t) => `<option value="${t.id}">${t.name}</option>`).join('');
+      state.technicians.map((t) => `<option value="${t.id}">${escapeHtmlText(t.name)}</option>`).join('');
   }
   const params = new URLSearchParams();
   const techId = document.getElementById('payoutTechFilter').value;
@@ -1625,14 +1625,14 @@ async function loadPayouts() {
   try {
     result = await api('/api/payouts?' + params.toString());
   } catch (e) {
-    document.querySelector('#payoutTable tbody').innerHTML = `<tr><td colspan="5" class="empty-state">Could not load: ${e.message}</td></tr>`;
+    document.querySelector('#payoutTable tbody').innerHTML = `<tr><td colspan="5" class="empty-state">Could not load: ${escapeHtmlText(e.message)}</td></tr>`;
     return;
   }
   payoutRows = result.payouts;
 
   document.getElementById('payoutBalances').innerHTML = result.balances.map((b) => `
     <div class="stat-card ${b.balance > 0 ? 'stat-overdue' : ''}">
-      <div class="stat-label">${b.technicianName}</div>
+      <div class="stat-label">${escapeHtmlText(b.technicianName)}</div>
       <div class="stat-value">${money(b.balance)}</div>
       <div style="font-size:12px; color:var(--text-faint); margin-top:2px;">${money(b.totalOwed)} owed · ${money(b.totalPaid)} paid</div>
     </div>
@@ -1641,10 +1641,10 @@ async function loadPayouts() {
   const tbody = document.querySelector('#payoutTable tbody');
   tbody.innerHTML = payoutRows.map((p) => `
     <tr>
-      <td>${p.technicianName}</td>
+      <td>${escapeHtmlText(p.technicianName)}</td>
       <td>${niceDateShort(p.date)}</td>
       <td>${money(p.amount)}</td>
-      <td>${p.note || ''}</td>
+      <td>${escapeHtmlText(p.note || '')}</td>
       <td>
         <button class="btn small" onclick="editPayout(${p.id})">Edit</button>
         <button class="btn small danger" onclick="deletePayout(${p.id})">Delete</button>
@@ -1657,7 +1657,7 @@ document.getElementById('payoutTechFilter').addEventListener('change', loadPayou
 
 document.getElementById('newPayoutBtn').addEventListener('click', () => {
   openModal('Log a payout', `
-    <label>Technician<select id="poTech">${state.technicians.map((t) => `<option value="${t.id}">${t.name}</option>`).join('')}</select></label>
+    <label>Technician<select id="poTech">${state.technicians.map((t) => `<option value="${t.id}">${escapeHtmlText(t.name)}</option>`).join('')}</select></label>
     <label>Amount<input type="number" step="0.01" id="poAmount" placeholder="0.00" /></label>
     <label>Date<input type="date" id="poDate" value="${todayStr()}" /></label>
     <label>Note <span style="font-weight:400; color:var(--text-faint);">(optional — e.g. "cash", "Venmo", "week of Aug 3")</span><input id="poNote" /></label>
@@ -1692,8 +1692,8 @@ window.editPayout = (id) => {
   if (!p) return;
   openModal(`Edit payout — ${p.technicianName}`, `
     <label>Amount<input type="number" step="0.01" id="epAmount" value="${p.amount}" /></label>
-    <label>Date<input type="date" id="epDate" value="${p.date}" /></label>
-    <label>Note<input id="epNote" value="${(p.note || '').replace(/"/g, '&quot;')}" /></label>
+    <label>Date<input type="date" id="epDate" value="${escapeHtmlText(p.date)}" /></label>
+    <label>Note<input id="epNote" value="${escapeHtmlText(p.note || '')}" /></label>
     <div class="modal-actions">
       <button class="btn" onclick="closeModal()">Cancel</button>
       <button class="btn primary" id="saveEditPayoutBtn">Save</button>
@@ -1787,7 +1787,7 @@ function renderCalendarGrid() {
     const inMonth = cellDate.getMonth() === month;
     const appts = apptsByDate[dateStr] || [];
     const chips = appts.slice(0, 3).map((a) =>
-      `<div class="cal-appt-chip ${a.status}">${a.customerName}</div>`
+      `<div class="cal-appt-chip ${a.status}">${escapeHtmlText(a.customerName)}</div>`
     ).join('');
     const more = appts.length > 3 ? `<div class="cal-more">+${appts.length - 3} more</div>` : '';
     html += `
@@ -1833,9 +1833,9 @@ window.openDayDetail = (dateStr) => {
           <div style="display:flex; align-items:flex-start; gap:10px;">
             <input type="checkbox" class="day-detail-check" value="${a.id}" onchange="updateDayAssignBar()" style="margin-top:3px;" />
             <div>
-              <strong>${a.customerName}</strong>
-              <div class="meta">${a.serviceType} · Tech: ${a.technicianName}</div>
-              ${(a.chlorine || a.ph || a.alkalinity) ? `<div class="meta">Chemistry: ${[a.chlorine && 'Cl ' + a.chlorine, a.ph && 'pH ' + a.ph, a.alkalinity && 'Alk ' + a.alkalinity].filter(Boolean).join(' · ')}</div>` : ''}
+              <strong>${escapeHtmlText(a.customerName)}</strong>
+              <div class="meta">${escapeHtmlText(a.serviceType)} · Tech: ${escapeHtmlText(a.technicianName)}</div>
+              ${(a.chlorine || a.ph || a.alkalinity) ? `<div class="meta">Chemistry: ${escapeHtmlText([a.chlorine && 'Cl ' + a.chlorine, a.ph && 'pH ' + a.ph, a.alkalinity && 'Alk ' + a.alkalinity].filter(Boolean).join(' · '))}</div>` : ''}
               ${a.reminderSentAt ? `<div class="meta">Reminder texted ✓</div>` : ''}
               ${a.reviewRequestSentAt ? `<div class="meta">Review requested ✓</div>` : ''}
               ${apptPhotosThumbs(a)}
@@ -1851,7 +1851,7 @@ window.openDayDetail = (dateStr) => {
         </div>
       `).join('')
     : '<div class="empty-state">No appointments this day.</div>';
-  const techOptions = state.technicians.map((t) => `<option value="${t.id}">${t.name}</option>`).join('');
+  const techOptions = state.technicians.map((t) => `<option value="${t.id}">${escapeHtmlText(t.name)}</option>`).join('');
   openModal(niceDate, `
     ${appts.length > 1 ? `
       <div style="margin-bottom:6px;">
@@ -1918,8 +1918,8 @@ function apptPhotosThumbs(a) {
   if (photos.length === 0) return '';
   return `<div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
     ${photos.map((p) => `
-      <a href="${p.url}" target="_blank" title="${p.type} photo">
-        <img src="${p.url}" alt="${p.type}" style="width:48px; height:48px; object-fit:cover; border-radius:5px;" />
+      <a href="${escapeHtmlText(p.url)}" target="_blank" title="${escapeHtmlText(p.type)} photo">
+        <img src="${escapeHtmlText(p.url)}" alt="${escapeHtmlText(p.type)}" style="width:48px; height:48px; object-fit:cover; border-radius:5px;" />
       </a>
     `).join('')}
   </div>`;
@@ -1954,10 +1954,10 @@ window.sendReviewRequest = async (id) => {
 };
 
 function customerOptions(selectedId) {
-  return state.customers.map((c) => `<option value="${c.id}" ${c.id === selectedId ? 'selected' : ''}>${c.name}</option>`).join('');
+  return state.customers.map((c) => `<option value="${c.id}" ${c.id === selectedId ? 'selected' : ''}>${escapeHtmlText(c.name)}</option>`).join('');
 }
 function techOptions(selectedId) {
-  return '<option value="">Unassigned</option>' + state.technicians.map((t) => `<option value="${t.id}" ${t.id === selectedId ? 'selected' : ''}>${t.name}</option>`).join('');
+  return '<option value="">Unassigned</option>' + state.technicians.map((t) => `<option value="${t.id}" ${t.id === selectedId ? 'selected' : ''}>${escapeHtmlText(t.name)}</option>`).join('');
 }
 
 function apptForm(a = {}) {
@@ -1975,16 +1975,16 @@ function apptForm(a = {}) {
     <label>Technician
       <select id="f_technicianId">${techOptions(a.technicianId)}</select>
     </label>
-    <label>Date<input type="date" id="f_date" value="${a.date || todayStr()}" /></label>
-    <input type="hidden" id="f_startTime" value="${a.startTime || '09:00'}" />
-    <input type="hidden" id="f_endTime" value="${a.endTime || ''}" />
+    <label>Date<input type="date" id="f_date" value="${escapeHtmlText(a.date || todayStr())}" /></label>
+    <input type="hidden" id="f_startTime" value="${escapeHtmlText(a.startTime || '09:00')}" />
+    <input type="hidden" id="f_endTime" value="${escapeHtmlText(a.endTime || '')}" />
     <label>Service <span style="font-weight:400; color:#7a8f97;">(picks a price for auto-invoicing — leaving this on "Custom / none" means the job won't invoice automatically when completed)</span>
       <select id="f_serviceId" onchange="this.dataset.userTouched='1'; onApptServiceChange()">
         <option value="">Custom / none</option>
         ${state.services.map((s) => `<option value="${s.id}" ${s.id === a.serviceId ? 'selected' : ''}>${s.name} — ${money(s.defaultPrice)}</option>`).join('')}
       </select>
     </label>
-    <label>Service type<input id="f_serviceType" value="${a.serviceType || ''}" placeholder="e.g. Routine cleaning, Repair" /></label>
+    <label>Service type<input id="f_serviceType" value="${escapeHtmlText(a.serviceType || '')}" placeholder="e.g. Routine cleaning, Repair" /></label>
     <label>Status
       <select id="f_status">
         <option value="scheduled" ${a.status === 'scheduled' ? 'selected' : ''}>Scheduled</option>
@@ -1992,15 +1992,15 @@ function apptForm(a = {}) {
         <option value="cancelled" ${a.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
       </select>
     </label>
-    <label>Notes<textarea id="f_apptNotes" rows="3">${a.notes || ''}</textarea></label>
+    <label>Notes<textarea id="f_apptNotes" rows="3">${escapeHtmlText(a.notes || '')}</textarea></label>
 
     ${state.addons.length ? `
       <div style="display:flex; flex-direction: column; gap: 8px; border-top: 1px solid #eef1f2; padding-top: 12px;">
         <div style="font-size:13px; font-weight:600; color:#33505c;">Upcharges (optional)</div>
         <div class="job-addon-chips" id="f_addonChips">
           ${state.addons.map((ad) => `
-            <button type="button" class="addon-chip ${(a.addons || []).some((x) => x.id === ad.id) ? 'added' : ''}" data-addon-id="${ad.id}" data-addon-name="${ad.name}" data-addon-price="${ad.price}" onclick="this.classList.toggle('added')">
-              ${(a.addons || []).some((x) => x.id === ad.id) ? '✓ ' : '+ '}${ad.name} (${money(ad.price)})
+            <button type="button" class="addon-chip ${(a.addons || []).some((x) => x.id === ad.id) ? 'added' : ''}" data-addon-id="${ad.id}" data-addon-name="${escapeHtmlText(ad.name)}" data-addon-price="${escapeHtmlText(ad.price)}" onclick="this.classList.toggle('added')">
+              ${(a.addons || []).some((x) => x.id === ad.id) ? '✓ ' : '+ '}${escapeHtmlText(ad.name)} (${money(ad.price)})
             </button>
           `).join('')}
         </div>
@@ -2010,9 +2010,9 @@ function apptForm(a = {}) {
     <div style="display:flex; flex-direction: column; gap: 12px; border-top: 1px solid #eef1f2; padding-top: 12px;">
       <div style="font-size:13px; font-weight:600; color:#33505c;">Water chemistry (optional)</div>
       <div style="display:flex; gap:10px;">
-        <label style="flex:1;">Chlorine<input id="f_chlorine" value="${a.chlorine || ''}" placeholder="ppm" /></label>
-        <label style="flex:1;">pH<input id="f_ph" value="${a.ph || ''}" /></label>
-        <label style="flex:1;">Alkalinity<input id="f_alkalinity" value="${a.alkalinity || ''}" placeholder="ppm" /></label>
+        <label style="flex:1;">Chlorine<input id="f_chlorine" value="${escapeHtmlText(a.chlorine || '')}" placeholder="ppm" /></label>
+        <label style="flex:1;">pH<input id="f_ph" value="${escapeHtmlText(a.ph || '')}" /></label>
+        <label style="flex:1;">Alkalinity<input id="f_alkalinity" value="${escapeHtmlText(a.alkalinity || '')}" placeholder="ppm" /></label>
       </div>
     </div>
 
@@ -2173,7 +2173,7 @@ function openBulkImportModal() {
       let html2 = `<div class="portal-hint" style="margin:10px 0;">Created ${result.createdCount} appointment(s).${result.unmatchedCount ? ` ${result.unmatchedCount} name(s) couldn't be matched.` : ''}${result.alreadyScheduledCount ? ` ${result.alreadyScheduledCount} were already on the books that day and were skipped (no duplicates created).` : ''}</div>`;
       if (result.unmatched.length) {
         html2 += `<div style="max-height:180px; overflow-y:auto; font-size:12px; background:#fef6f5; border-radius:6px; padding:8px;">
-          ${result.unmatched.map((u) => `${u.date} — "${u.name}"`).join('<br>')}
+          ${result.unmatched.map((u) => `${escapeHtmlText(u.date)} — "${escapeHtmlText(u.name)}"`).join('<br>')}
         </div>`;
       }
       if (result.skippedLines && result.skippedLines.length) {
@@ -2182,7 +2182,7 @@ function openBulkImportModal() {
       resultEl.innerHTML = html2;
       loadAppointments();
     } catch (e) {
-      resultEl.innerHTML = `<div class="portal-error">${e.message}</div>`;
+      resultEl.innerHTML = `<div class="portal-error">${escapeHtmlText(e.message)}</div>`;
     } finally {
       btn.disabled = false;
       btn.textContent = 'Import';
@@ -2289,8 +2289,8 @@ function renderInvoiceStats() {
 function waveBadge(i) {
   if (i.waveInvoiceId) return ' <span class="badge completed" title="Synced to Wave">Wave \u2713</span>';
   if (i.waveSyncError) {
-    const msg = i.waveSyncError.replace(/</g, '&lt;');
-    return ` <span class="badge cancelled" title="${i.waveSyncError.replace(/"/g, '&quot;')}">Wave sync failed</span><div style="font-size:11px; color:#a33; margin-top:2px; max-width:260px;">${msg} \u2014 <a href="#" onclick="retryWaveSync(${i.id}); return false;">Retry</a></div>`;
+    const msg = escapeHtmlText(i.waveSyncError);
+    return ` <span class="badge cancelled" title="${escapeHtmlText(i.waveSyncError)}">Wave sync failed</span><div style="font-size:11px; color:#a33; margin-top:2px; max-width:260px;">${msg} \u2014 <a href="#" onclick="retryWaveSync(${i.id}); return false;">Retry</a></div>`;
   }
   return '';
 }
@@ -2346,10 +2346,10 @@ function invoiceRowHtml(i) {
   const bundled = i.status === 'bundled';
   return `
     <tr class="${overdue ? 'row-overdue' : ''}">
-      <td>${i.customerName}</td>
+      <td>${escapeHtmlText(i.customerName)}</td>
       <td>${money(i.amount)}</td>
-      <td>${i.appointmentDate || i.issuedDate || ''}</td>
-      <td>${i.dueDate || ''}</td>
+      <td>${escapeHtmlText(i.appointmentDate || i.issuedDate || '')}</td>
+      <td>${escapeHtmlText(i.dueDate || '')}</td>
       <td>${overdue ? '<span class="badge cancelled">Overdue</span>' : `<span class="badge ${i.status}">${i.status}</span>`}${i.stripeSessionId ? ' <span class="badge completed">Paid online</span>' : ''}${waveBadge(i)}</td>
       <td>
         ${bundled
@@ -2358,7 +2358,7 @@ function invoiceRowHtml(i) {
             <button class="btn small" onclick="viewInvoice(${i.id})">View invoice</button>
             ${i.autopayReady
               ? `<button class="btn small primary" onclick="processPayment(${i.id})">Process payment</button>`
-              : `<button class="btn small" onclick="emailInvoice(${i.id}, ${JSON.stringify(i.recipientName || '')}, ${JSON.stringify(i.recipientEmail || '')})">Email invoice</button>`}
+              : `<button class="btn small" onclick="emailInvoice(${i.id}, ${escapeHtmlText(JSON.stringify(i.recipientName || ''))}, ${escapeHtmlText(JSON.stringify(i.recipientEmail || ''))})">Email invoice</button>`}
             ${i.isCombined
               ? `<button class="btn small" onclick="viewInvoiceLineItems(${i.id})">View jobs</button>
                  <button class="btn small" onclick="editCombinedInvoice(${i.id})">Edit</button>`
@@ -2408,13 +2408,13 @@ function renderInvoiceRowsGroupedByOwner(rows) {
 
     const total = groupRows.reduce((sum, i) => sum + Number(i.amount || 0), 0);
     const needsSending = groupRows.filter((i) => i.status === 'draft').length;
-    const safeKey = key.replace(/'/g, "\\'");
+    const safeKey = escapeHtmlText(JSON.stringify(key));
     return `
       <tr class="invoice-group-row">
         <td colspan="6">
-          <span class="invoice-group-name clickable" onclick="viewPartyInvoices('${safeKey}')">${group.label}</span>
+          <span class="invoice-group-name clickable" onclick="viewPartyInvoices(${safeKey})">${escapeHtmlText(group.label)}</span>
           <span class="invoice-group-meta">${groupRows.length} service${groupRows.length === 1 ? '' : 's'} · ${money(total)}</span>
-          ${needsSending ? `<button class="btn small invoice-group-send" onclick="sendAllInvoicesForParty('${safeKey}')">Send invoice${needsSending === 1 ? '' : 's'} (${needsSending})</button>` : ''}
+          ${needsSending ? `<button class="btn small invoice-group-send" onclick="sendAllInvoicesForParty(${safeKey})">Send invoice${needsSending === 1 ? '' : 's'} (${needsSending})</button>` : ''}
         </td>
       </tr>
     `;
@@ -2512,7 +2512,7 @@ window.viewInvoiceLineItems = (id) => {
     <div style="border:1px solid var(--border); border-radius:8px; padding:8px 10px; margin-bottom:10px;">
       ${groups.map((g) => `
         <div style="display:flex; justify-content:space-between; font-size:13px; padding:2px 0;">
-          <span>${spansMultipleProperties ? g.customerName + ' — ' : ''}${g.serviceType}${g.count > 1 ? ` × ${g.count}` : ''}</span>
+          <span>${spansMultipleProperties ? escapeHtmlText(g.customerName) + ' — ' : ''}${escapeHtmlText(g.serviceType)}${g.count > 1 ? ` × ${g.count}` : ''}</span>
           <strong>${money(g.total)}</strong>
         </div>
       `).join('')}
@@ -2520,8 +2520,8 @@ window.viewInvoiceLineItems = (id) => {
   ` : '';
   const rows = lineItems.map((li) => `
     <div class="profile-history-item">
-      <strong>${li.date} — ${li.customerName}</strong>
-      <div class="meta">${li.serviceType} · ${money(li.amount)}</div>
+      <strong>${escapeHtmlText(li.date)} — ${escapeHtmlText(li.customerName)}</strong>
+      <div class="meta">${escapeHtmlText(li.serviceType)} · ${money(li.amount)}</div>
       ${canRemove ? `<button class="btn small" style="margin-top:4px;" onclick="editInvoiceLineItem(${i.id}, ${li.sourceInvoiceId})">Edit</button>
       <button class="btn small danger" style="margin-top:4px;" onclick="removeInvoiceLineItem(${i.id}, ${li.sourceInvoiceId})">Remove from invoice</button>` : ''}
     </div>
@@ -2557,8 +2557,8 @@ window.editInvoiceLineItem = (invoiceId, sourceInvoiceId) => {
   const inv = state.invoices.find((x) => x.id === invoiceId);
   const li = (inv.lineItems || []).find((x) => x.sourceInvoiceId === sourceInvoiceId);
   openModal('Edit job on invoice #' + invoiceId, `
-    <p class="portal-hint" style="margin:0;">${li.date} — ${li.customerName}</p>
-    <label>Service name<input id="f_liService" value="${String(li.serviceType || '').replace(/"/g, '&quot;')}" /></label>
+    <p class="portal-hint" style="margin:0;">${escapeHtmlText(li.date)} — ${escapeHtmlText(li.customerName)}</p>
+    <label>Service name<input id="f_liService" value="${escapeHtmlText(li.serviceType || '')}" /></label>
     <label>Amount<input type="number" step="0.01" min="0" id="f_liAmount" value="${li.amount}" /></label>
     <div class="modal-actions">
       <button class="btn" onclick="viewInvoiceLineItems(${invoiceId})">Cancel</button>
@@ -2582,9 +2582,9 @@ window.editInvoiceLineItem = (invoiceId, sourceInvoiceId) => {
 window.editCombinedInvoice = (id) => {
   const i = state.invoices.find((x) => x.id === id);
   openModal('Edit Combined Invoice', `
-    <p class="portal-hint" style="margin:0;">${i.customerName} — total ${money(i.amount)}. The amount and included jobs come from "Generate monthly invoice"; only status/dates/notes can be edited here.</p>
-    <label>Issued date<input type="date" id="f_ciIssuedDate" value="${i.issuedDate || todayStr()}" /></label>
-    <label>Due date<input type="date" id="f_ciDueDate" value="${i.dueDate || ''}" /></label>
+    <p class="portal-hint" style="margin:0;">${escapeHtmlText(i.customerName)} — total ${money(i.amount)}. The amount and included jobs come from "Generate monthly invoice"; only status/dates/notes can be edited here.</p>
+    <label>Issued date<input type="date" id="f_ciIssuedDate" value="${escapeHtmlText(i.issuedDate || todayStr())}" /></label>
+    <label>Due date<input type="date" id="f_ciDueDate" value="${escapeHtmlText(i.dueDate || '')}" /></label>
     <label>Status
       <select id="f_ciStatus">
         <option value="draft" ${i.status === 'draft' ? 'selected' : ''}>Draft</option>
@@ -2592,7 +2592,7 @@ window.editCombinedInvoice = (id) => {
         <option value="paid" ${i.status === 'paid' ? 'selected' : ''}>Paid</option>
       </select>
     </label>
-    <label>Notes<textarea id="f_ciNotes" rows="3">${i.notes || ''}</textarea></label>
+    <label>Notes<textarea id="f_ciNotes" rows="3">${escapeHtmlText(i.notes || '')}</textarea></label>
     <div class="modal-actions">
       <button class="btn" onclick="closeModal()">Cancel</button>
       <button class="btn primary" id="saveCombinedInvoiceBtn">Save</button>
@@ -2685,7 +2685,7 @@ async function loadMonthlyPending() {
   try {
     owners = await api('/api/owners/monthly-pending');
   } catch (e) {
-    document.querySelector('#monthlyPendingTable tbody').innerHTML = `<tr><td colspan="6" class="empty-state">Could not load: ${e.message}</td></tr>`;
+    document.querySelector('#monthlyPendingTable tbody').innerHTML = `<tr><td colspan="6" class="empty-state">Could not load: ${escapeHtmlText(e.message)}</td></tr>`;
     return;
   }
   state.monthlyPending = owners;
@@ -2697,14 +2697,14 @@ function renderMonthlyPending() {
   const tbody = document.querySelector('#monthlyPendingTable tbody');
   tbody.innerHTML = owners.map((o) => `
     <tr>
-      <td>${o.ownerName}</td>
+      <td>${escapeHtmlText(o.ownerName)}</td>
       <td>${o.propertyCount}${o.vacationPropertyCount ? ` <span class="badge sent">${o.vacationPropertyCount} vacation</span>` : ''}</td>
       <td>${o.billingMode === 'monthly' ? 'Monthly' : 'Per job (vacation)'}${o.monthlyBundleScope === 'property' ? ' · per property' : ''}</td>
       <td>${o.pendingCount}</td>
       <td>${money(o.pendingTotal)}</td>
       <td>
-        <button class="btn small" onclick="viewMonthlyPendingJobs(${o.ownerId}, '${o.ownerName.replace(/'/g, "\'")}')" ${o.pendingCount ? '' : 'disabled'}>View jobs</button>
-        <button class="btn small primary" onclick="generateMonthlyInvoice(${o.ownerId}, '${o.ownerName.replace(/'/g, "\'")}')" ${o.pendingCount ? '' : 'disabled'}>Generate monthly invoice</button>
+        <button class="btn small" onclick="viewMonthlyPendingJobs(${o.ownerId}, ${escapeHtmlText(JSON.stringify(o.ownerName))})" ${o.pendingCount ? '' : 'disabled'}>View jobs</button>
+        <button class="btn small primary" onclick="generateMonthlyInvoice(${o.ownerId}, ${escapeHtmlText(JSON.stringify(o.ownerName))})" ${o.pendingCount ? '' : 'disabled'}>Generate monthly invoice</button>
       </td>
     </tr>
   `).join('') || '<tr><td colspan="6" class="empty-state">No owners are on Monthly billing or have vacation-rental properties yet.</td></tr>';
@@ -2733,8 +2733,8 @@ window.viewMonthlyPendingJobs = async (ownerId, ownerName) => {
   const ownerCustomers = state.customers.filter((c) => c.ownerId === ownerId);
   const rows = jobs.map((i) => `
     <div class="profile-history-item">
-      <strong>${i.appointmentDate || i.issuedDate || ''} — ${i.customerName}</strong>
-      <div class="meta">${i.notes || 'Service'} · ${money(i.amount)}</div>
+      <strong>${escapeHtmlText(i.appointmentDate || i.issuedDate || '')} — ${escapeHtmlText(i.customerName)}</strong>
+      <div class="meta">${escapeHtmlText(i.notes || 'Service')} · ${money(i.amount)}</div>
       <div style="margin-top:6px;">
         <button class="btn small" onclick="editMonthlyPendingJob(${i.id})">Edit</button>
         <button class="btn small danger" onclick="deleteMonthlyPendingJob(${i.id})">Delete</button>
@@ -2752,7 +2752,7 @@ window.viewMonthlyPendingJobs = async (ownerId, ownerName) => {
       <strong>Add a charge</strong>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:flex-end;">
         <label style="flex:2; min-width:140px;">Home
-          <select id="addChargeCustomerId">${ownerCustomers.map((c) => `<option value="${c.id}">${c.name}</option>`).join('') || '<option value="">No properties</option>'}</select>
+          <select id="addChargeCustomerId">${ownerCustomers.map((c) => `<option value="${c.id}">${escapeHtmlText(c.name)}</option>`).join('') || '<option value="">No properties</option>'}</select>
         </label>
         <label style="flex:3; min-width:160px;">Description
           <input type="text" id="addChargeDesc" placeholder="e.g. Refilled chlorine tabs" />
@@ -2849,8 +2849,8 @@ function invoiceForm(i = {}) {
       <select id="f_icustomerId">${customerOptions(i.customerId)}</select>
     </label>
     <label>Amount ($)<input type="number" step="0.01" id="f_amount" value="${i.amount || ''}" /></label>
-    <label>${isServiceDate ? 'Service date <span style="font-weight:400; color:#7a8f97;">(this also moves the scheduled/completed job)</span>' : 'Issued date'}<input type="date" id="f_issuedDate" value="${dateValue}" /></label>
-    <label>Due date<input type="date" id="f_dueDate" value="${i.dueDate || ''}" /></label>
+    <label>${isServiceDate ? 'Service date <span style="font-weight:400; color:#7a8f97;">(this also moves the scheduled/completed job)</span>' : 'Issued date'}<input type="date" id="f_issuedDate" value="${escapeHtmlText(dateValue)}" /></label>
+    <label>Due date<input type="date" id="f_dueDate" value="${escapeHtmlText(i.dueDate || '')}" /></label>
     <label>Status
       <select id="f_istatus">
         <option value="draft" ${i.status === 'draft' ? 'selected' : ''}>Draft</option>
@@ -2858,7 +2858,7 @@ function invoiceForm(i = {}) {
         <option value="paid" ${i.status === 'paid' ? 'selected' : ''}>Paid</option>
       </select>
     </label>
-    <label>Notes<textarea id="f_invNotes" rows="3">${i.notes || ''}</textarea></label>
+    <label>Notes<textarea id="f_invNotes" rows="3">${escapeHtmlText(i.notes || '')}</textarea></label>
     <div class="modal-actions">
       <button class="btn" onclick="closeModal()">Cancel</button>
       <button class="btn primary" id="saveInvoiceBtn">Save</button>
@@ -2970,20 +2970,20 @@ async function loadSchedule() {
     return;
   }
   const techOptions = (selectedId) => '<option value="">Unassigned</option>' + state.technicians.map((t) =>
-    `<option value="${t.id}" ${selectedId === t.id ? 'selected' : ''}>${t.name}</option>`
+    `<option value="${t.id}" ${selectedId === t.id ? 'selected' : ''}>${escapeHtmlText(t.name)}</option>`
   ).join('');
   container.innerHTML = techNames.map((techName) => {
     const appts = data.byTechnician[techName];
     const techId = appts[0].technician ? appts[0].technician.id : null;
     return `
       <div class="tech-group">
-        <h3>${techName} ${techId ? `<button class="btn small" onclick="copyTechText('${date}', ${techId})">Copy schedule text</button>` : ''}</h3>
+        <h3>${escapeHtmlText(techName)} ${techId ? `<button class="btn small" onclick="copyTechText('${date}', ${techId})">Copy schedule text</button>` : ''}</h3>
         ${appts.map((a) => `
           <div class="appt-card" style="flex-direction:column; align-items:stretch; gap:8px;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
               <div>
-                <strong>${a.customer ? a.customer.name : 'Unknown'}</strong>
-                <div class="meta">${a.serviceType} ${a.customer && a.customer.address ? '· ' + a.customer.address : ''}</div>
+                <strong>${escapeHtmlText(a.customer ? a.customer.name : 'Unknown')}</strong>
+                <div class="meta">${escapeHtmlText(a.serviceType)} ${a.customer && a.customer.address ? '· ' + escapeHtmlText(a.customer.address) : ''}</div>
               </div>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button class="btn small" onclick="copyCustomerText(${a.id})">Copy home text</button>
@@ -2996,7 +2996,7 @@ async function loadSchedule() {
                 <select id="reassignTech-${a.id}">${techOptions(a.technician ? a.technician.id : null)}</select>
               </label>
               <label style="flex-direction:column; font-size:12px; color:#46606b; display:flex; gap:2px;">Date
-                <input type="date" id="reassignDate-${a.id}" value="${a.date}" />
+                <input type="date" id="reassignDate-${a.id}" value="${escapeHtmlText(a.date)}" />
               </label>
               <button class="btn small primary" onclick="saveReassign(${a.id})">Save</button>
               <button class="btn small" onclick="toggleReassignForm(${a.id})">Cancel</button>
@@ -3058,7 +3058,7 @@ async function loadBookings() {
   if (filterSelect.options.length <= 1) {
     const vacationCustomers = state.customers.filter((c) => c.type === 'vacation').sort((a, b) => a.name.localeCompare(b.name));
     filterSelect.innerHTML = '<option value="">All properties</option>' +
-      vacationCustomers.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
+      vacationCustomers.map((c) => `<option value="${c.id}">${escapeHtmlText(c.name)}</option>`).join('');
   }
 
   renderBookingsTable();
@@ -3071,10 +3071,10 @@ function renderBookingsTable() {
   const tbody = document.querySelector('#bookingsTable tbody');
   tbody.innerHTML = rows.map((b) => `
     <tr>
-      <td>${b.customerName}</td>
-      <td>${b.startDate}</td>
-      <td>${b.endDate}</td>
-      <td>${b.notes || ''}</td>
+      <td>${escapeHtmlText(b.customerName)}</td>
+      <td>${escapeHtmlText(b.startDate)}</td>
+      <td>${escapeHtmlText(b.endDate)}</td>
+      <td>${escapeHtmlText(b.notes || '')}</td>
       <td><button class="btn small danger" onclick="deleteBooking(${b.id})">Remove</button></td>
     </tr>
   `).join('') || '<tr><td colspan="5" class="empty-state">No guest booking dates entered yet.</td></tr>';
@@ -3126,13 +3126,13 @@ async function loadRequests() {
   const tbody = document.querySelector('#requestsTable tbody');
   tbody.innerHTML = requests.map((r) => `
     <tr>
-      <td>${r.customerName}</td>
-      <td>${r.requestedDate}</td>
-      <td>${r.notes || ''}${r.addons && r.addons.length ? `<div class="job-meta">Extras: ${r.addons.map((a) => `${a.name} (${money(a.price)})`).join(', ')}</div>` : ''}</td>
+      <td>${escapeHtmlText(r.customerName)}</td>
+      <td>${escapeHtmlText(r.requestedDate)}</td>
+      <td>${escapeHtmlText(r.notes || '')}${r.addons && r.addons.length ? `<div class="job-meta">Extras: ${r.addons.map((a) => `${escapeHtmlText(a.name)} (${money(a.price)})`).join(', ')}</div>` : ''}</td>
       <td><span class="badge ${r.status === 'pending' ? 'draft' : r.status === 'scheduled' ? 'completed' : 'cancelled'}">${r.status}</span></td>
       <td>
         ${r.status === 'pending' ? `
-          <button class="btn small primary" onclick="scheduleRequest(${r.id}, ${r.customerId}, '${r.requestedDate}')">Schedule</button>
+          <button class="btn small primary" onclick="scheduleRequest(${r.id}, ${r.customerId}, ${escapeHtmlText(JSON.stringify(String(r.requestedDate)))})">Schedule</button>
           <button class="btn small danger" onclick="declineRequest(${r.id})">Decline</button>
         ` : ''}
       </td>
@@ -3193,7 +3193,7 @@ function renderBars(containerId, entries, formatValue) {
   const max = Math.max(1, ...entries.map((e) => e.value));
   document.getElementById(containerId).innerHTML = entries.map((e) => `
     <div class="bar-row">
-      <div class="bar-label">${e.label}</div>
+      <div class="bar-label">${escapeHtmlText(e.label)}</div>
       <div class="bar-track"><div class="bar-fill" style="width:${Math.round((e.value / max) * 100)}%"></div></div>
       <div class="bar-value">${formatValue ? formatValue(e.value) : e.value}</div>
     </div>
@@ -3253,7 +3253,7 @@ async function loadReports() {
     </div>
     <div class="stat-card">
       <div class="stat-label">Busiest technician</div>
-      <div class="stat-value" style="font-size:16px;">${busiestTech ? `${busiestTech[0]} (${busiestTech[1]})` : '—'}</div>
+      <div class="stat-value" style="font-size:16px;">${busiestTech ? `${escapeHtmlText(busiestTech[0])} (${busiestTech[1]})` : '—'}</div>
     </div>
     <div class="stat-card ${uncompleted.length ? 'stat-overdue' : ''}">
       <div class="stat-label">Uncompleted tasks</div>
@@ -3266,11 +3266,11 @@ async function loadReports() {
   uncompletedBody.innerHTML = uncompleted.length
     ? uncompleted.map((a) => `
         <tr class="row-overdue">
-          <td>${a.date}</td>
+          <td>${escapeHtmlText(a.date)}</td>
           <td><span class="badge cancelled">${daysOverdue(a.date)} day${daysOverdue(a.date) === 1 ? '' : 's'}</span></td>
-          <td>${a.customerName || 'Unknown'}</td>
-          <td>${a.serviceType || ''}</td>
-          <td>${a.technicianName || 'Unassigned'}</td>
+          <td>${escapeHtmlText(a.customerName || 'Unknown')}</td>
+          <td>${escapeHtmlText(a.serviceType || '')}</td>
+          <td>${escapeHtmlText(a.technicianName || 'Unassigned')}</td>
           <td style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn small primary" onclick="markApptCompleteFromReport(${a.id})">Mark complete</button>
             <button class="btn small" onclick="editAppt(${a.id})">Edit</button>
@@ -3323,17 +3323,17 @@ async function loadReports() {
     ? state.missingInvoiceAppts.map((a) => `
         <tr>
           <td><input type="checkbox" class="missing-invoice-check" value="${a.id}" onchange="updateMissingInvoiceToolbar()" /></td>
-          <td>${a.date}</td>
-          <td>${a.customerName || 'Unknown'}</td>
-          <td>${a.technicianName || 'Unassigned'}</td>
-          <td>${a.serviceType || ''}</td>
+          <td>${escapeHtmlText(a.date)}</td>
+          <td>${escapeHtmlText(a.customerName || 'Unknown')}</td>
+          <td>${escapeHtmlText(a.technicianName || 'Unassigned')}</td>
+          <td>${escapeHtmlText(a.serviceType || '')}</td>
         </tr>
       `).join('')
     : '<tr><td colspan="5" class="empty-state">None — every completed job has an invoice.</td></tr>';
 
   const serviceSelect = document.getElementById('missingInvoiceServiceSelect');
   serviceSelect.innerHTML = state.services.length
-    ? state.services.map((s) => `<option value="${s.id}">${s.name} — ${serviceFreqSummary(s)}</option>`).join('')
+    ? state.services.map((s) => `<option value="${s.id}">${escapeHtmlText(s.name)} — ${serviceFreqSummary(s)}</option>`).join('')
     : '<option value="">No services in your catalog yet — add one in Settings first</option>';
   renderMissingInvoiceTierSelect();
   document.getElementById('missingInvoiceSelectAll').checked = false;
@@ -3374,9 +3374,9 @@ function renderCancelledVisits() {
         const auto = isAutoCancelled(a);
         return `
           <tr>
-            <td>${a.date}</td>
-            <td>${a.customerName || 'Unknown'}</td>
-            <td>${a.serviceType || ''}${auto ? `<div class="job-meta"><span class="badge scheduled">Automatic</span> ${String(a.notes).replace(/^Auto-cancelled:\s*/, '').replace(/</g, '&lt;')}</div>` : ''}</td>
+            <td>${escapeHtmlText(a.date)}</td>
+            <td>${escapeHtmlText(a.customerName || 'Unknown')}</td>
+            <td>${escapeHtmlText(a.serviceType || '')}${auto ? `<div class="job-meta"><span class="badge scheduled">Automatic</span> ${escapeHtmlText(String(a.notes).replace(/^Auto-cancelled:\s*/, ''))}</div>` : ''}</td>
             <td>${feeInvoice ? `${money(feeInvoice.amount)} <span class="badge ${feeInvoice.status}">${feeInvoice.status}</span>` : '<span class="portal-hint" style="margin:0;">No fee</span>'}</td>
           </tr>
         `;
@@ -3402,7 +3402,7 @@ function populateReportOwnerSelect() {
   const select = document.getElementById('reportOwnerSelect');
   const prior = select.value;
   select.innerHTML = '<option value="">Choose an owner…</option>' +
-    state.reportOwners.map((o) => `<option value="${o.id}">${o.name}</option>`).join('');
+    state.reportOwners.map((o) => `<option value="${o.id}">${escapeHtmlText(o.name)}</option>`).join('');
   const stillExists = prior && state.reportOwners.some((o) => String(o.id) === prior);
   select.value = stillExists ? prior : '';
   renderOwnerReport(select.value);
@@ -3437,11 +3437,11 @@ window.renderOwnerReport = (ownerId) => {
     const typeEntries = Object.entries(byType).sort((a, b) => b[1] - a[1]);
     return `
       <div class="profile-section" style="background:#f7fafb; margin-bottom:10px;">
-        <h4 style="margin:0 0 6px;">${home.name} <span class="portal-hint">(${homeAppts.length} completed service${homeAppts.length === 1 ? '' : 's'})</span></h4>
+        <h4 style="margin:0 0 6px;">${escapeHtmlText(home.name)} <span class="portal-hint">(${homeAppts.length} completed service${homeAppts.length === 1 ? '' : 's'})</span></h4>
         ${typeEntries.length ? `
           <table class="data-table">
             <thead><tr><th>Service</th><th>Times completed</th></tr></thead>
-            <tbody>${typeEntries.map(([type, count]) => `<tr><td>${type}</td><td>${count}</td></tr>`).join('')}</tbody>
+            <tbody>${typeEntries.map(([type, count]) => `<tr><td>${escapeHtmlText(type)}</td><td>${count}</td></tr>`).join('')}</tbody>
           </table>
         ` : '<div class="empty-state">No completed services yet.</div>'}
       </div>
@@ -3608,10 +3608,10 @@ function renderAgreementsTable() {
     const propertyLabel = properties.length ? properties.map((p) => p.name || p.address).join(', ') : '—';
     return `
       <tr>
-        <td>${o.name || ''}</td>
-        <td>${o.email || '—'}</td>
-        <td>${o.phone || '—'}</td>
-        <td>${propertyLabel}</td>
+        <td>${escapeHtmlText(o.name || '')}</td>
+        <td>${escapeHtmlText(o.email || '—')}</td>
+        <td>${escapeHtmlText(o.phone || '—')}</td>
+        <td>${escapeHtmlText(propertyLabel)}</td>
         <td><span class="badge ${o.agreedToTerms ? 'paid' : 'draft'}">${o.agreedToTerms ? 'Agreed' : 'Not yet agreed'}</span></td>
         <td>${o.agreedToTerms ? formatAgreedOn(o.agreedToTermsAt) : '—'}</td>
         <td>${o.agreedToTerms ? `<button class="btn small" onclick="downloadAgreementPdf(${o.id})">Download PDF</button>` : ''}</td>
@@ -3642,7 +3642,7 @@ async function loadSettingsTab() {
 
   const defaultServiceSelect = document.getElementById('defaultServiceSelect');
   defaultServiceSelect.innerHTML = '<option value="">None set — these jobs won\'t auto-invoice</option>'
-    + state.services.map((s) => `<option value="${s.id}" ${String(s.id) === String(settings.defaultServiceId) ? 'selected' : ''}>${s.name} — ${serviceFreqSummary(s)}</option>`).join('');
+    + state.services.map((s) => `<option value="${s.id}" ${String(s.id) === String(settings.defaultServiceId) ? 'selected' : ''}>${escapeHtmlText(s.name)} — ${serviceFreqSummary(s)}</option>`).join('');
   document.getElementById('defaultServiceStatus').textContent = '';
 
   loadAdminAccounts();
@@ -3679,7 +3679,7 @@ async function loadServicesList() {
   const list = document.getElementById('servicesList');
   list.innerHTML = state.services.map((s) => `
     <div class="owner-list-item">
-      <span>${s.name} — <span style="color:var(--text-faint);">${serviceFreqSummary(s)}</span></span>
+      <span>${escapeHtmlText(s.name)} — <span style="color:var(--text-faint);">${serviceFreqSummary(s)}</span></span>
       <span style="display:flex; gap:6px;">
         <button class="btn small" onclick="editService(${s.id})">Edit</button>
         <button class="btn small danger" onclick="deleteService(${s.id})">Delete</button>
@@ -3773,7 +3773,7 @@ async function loadAddonsList() {
   const list = document.getElementById('addonsList');
   list.innerHTML = state.addons.map((a) => `
     <div class="owner-list-item">
-      <span>${a.name} — ${money(a.price)}</span>
+      <span>${escapeHtmlText(a.name)} — ${money(a.price)}</span>
       <button class="btn small danger" onclick="deleteAddon(${a.id})">Delete</button>
     </div>
   `).join('') || '<div class="portal-sub" style="margin:0;">No upcharges yet.</div>';
@@ -3810,7 +3810,7 @@ async function loadAdminAccounts() {
   const list = document.getElementById('adminAccountsList');
   list.innerHTML = accounts.map((a) => `
     <div class="owner-list-item">
-      <span>${a.name || a.username} ${a.name ? `<span style="color:#7a8f97;">(${a.username})</span>` : ''}</span>
+      <span>${escapeHtmlText(a.name || a.username)} ${a.name ? `<span style="color:#7a8f97;">(${escapeHtmlText(a.username)})</span>` : ''}</span>
       ${accounts.length > 1 ? `<button class="btn small danger" onclick="deleteAdminAccount(${a.id})">Delete</button>` : ''}
     </div>
   `).join('');
@@ -3885,7 +3885,7 @@ function openBulkContactModal() {
       let html2 = `<div class="portal-hint" style="margin:10px 0;">Updated ${result.updatedCount} home(s).${result.unchangedCount ? ` ${result.unchangedCount} already had that info on file.` : ''}${result.unmatchedCount ? ` ${result.unmatchedCount} name(s) couldn't be matched.` : ''}</div>`;
       if (result.unmatched.length) {
         html2 += `<div style="max-height:180px; overflow-y:auto; font-size:12px; background:#fef6f5; border-radius:6px; padding:8px;">
-          ${result.unmatched.map((u) => `"${u.name}"`).join('<br>')}
+          ${result.unmatched.map((u) => `"${escapeHtmlText(u.name)}"`).join('<br>')}
         </div>`;
       }
       if (result.skippedLines && result.skippedLines.length) {
@@ -3894,7 +3894,7 @@ function openBulkContactModal() {
       resultEl.innerHTML = html2;
       loadCustomers();
     } catch (e) {
-      resultEl.innerHTML = `<div class="portal-error">${e.message}</div>`;
+      resultEl.innerHTML = `<div class="portal-error">${escapeHtmlText(e.message)}</div>`;
     } finally {
       btn.disabled = false;
       btn.textContent = 'Update';
@@ -3933,14 +3933,14 @@ function openBulkLinkOwnersModal() {
       const result = await api('/api/owners/bulk-link-from-text', { method: 'POST', body: JSON.stringify({ text }) });
       let html2 = `<div class="portal-hint" style="margin:10px 0;">Linked ${result.linkedCount} home(s) (${result.ownersCreated} new owner account(s), ${result.customersCreated} new home${result.customersCreated === 1 ? '' : 's'} created).${result.enrichedCount ? ` ${result.enrichedCount} existing owner(s) got contact info filled in.` : ''}${result.alreadyLinked.length ? ` ${result.alreadyLinked.length} already complete.` : ''}</div>`;
       if (result.created.length) {
-        html2 += `<div style="max-height:140px; overflow-y:auto; font-size:12px; background:#f4f9fa; border-radius:6px; padding:8px; margin-bottom:8px;">${result.created.join('<br>')}</div>`;
+        html2 += `<div style="max-height:140px; overflow-y:auto; font-size:12px; background:#f4f9fa; border-radius:6px; padding:8px; margin-bottom:8px;">${result.created.map((x) => escapeHtmlText(x)).join('<br>')}</div>`;
       }
       if (result.linked.length) {
-        html2 += `<div style="max-height:140px; overflow-y:auto; font-size:12px; background:#f4f9fa; border-radius:6px; padding:8px; margin-bottom:8px;">${result.linked.join('<br>')}</div>`;
+        html2 += `<div style="max-height:140px; overflow-y:auto; font-size:12px; background:#f4f9fa; border-radius:6px; padding:8px; margin-bottom:8px;">${result.linked.map((x) => escapeHtmlText(x)).join('<br>')}</div>`;
       }
       if (result.enriched.length) {
         html2 += `<div class="portal-hint" style="margin:0 0 4px; font-weight:600;">Enriched existing owners:</div>
-          <div style="max-height:140px; overflow-y:auto; font-size:12px; background:#f4f9fa; border-radius:6px; padding:8px; margin-bottom:8px;">${result.enriched.join('<br>')}</div>`;
+          <div style="max-height:140px; overflow-y:auto; font-size:12px; background:#f4f9fa; border-radius:6px; padding:8px; margin-bottom:8px;">${result.enriched.map((x) => escapeHtmlText(x)).join('<br>')}</div>`;
       }
       if (result.skippedLines.length) {
         html2 += `<div class="portal-hint" style="margin:8px 0 0;">${result.skippedLines.length} line(s) didn't match the expected format and were skipped.</div>`;
@@ -3949,7 +3949,7 @@ function openBulkLinkOwnersModal() {
       loadOwners();
       loadCustomers();
     } catch (e) {
-      resultEl.innerHTML = `<div class="portal-error">${e.message}</div>`;
+      resultEl.innerHTML = `<div class="portal-error">${escapeHtmlText(e.message)}</div>`;
     } finally {
       btn.disabled = false;
       btn.textContent = 'Link owners';
