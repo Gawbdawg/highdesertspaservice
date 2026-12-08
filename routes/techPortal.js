@@ -159,6 +159,10 @@ router.put('/appointments/:id/status', (req, res) => {
   if (!['scheduled', 'completed'].includes(status)) {
     return res.status(400).json({ error: 'Invalid status' });
   }
+  // A cancelled visit can't be completed from the field (that would invoice the owner).
+  if (appt.status === 'cancelled') {
+    return res.status(400).json({ error: 'This visit was cancelled — check with the office.' });
+  }
   const justCompleted = appt.status !== 'completed' && status === 'completed';
   const updated = store.update('appointments', req.params.id, { status });
   syncInvoiceForCompletedAppointment(updated);
@@ -184,6 +188,14 @@ router.put('/appointments/:id/chemistry', (req, res) => {
     return res.status(404).json({ error: 'Appointment not found' });
   }
   const { chlorine, ph, alkalinity, notes } = req.body;
+  // Readings are blank or a plain number; notes are plain text with a sane length cap.
+  const reading = (v) => v === '' || v === null || (/^\d{1,4}(\.\d{1,3})?$/.test(String(v).trim()));
+  for (const [label, v] of [['Chlorine', chlorine], ['pH', ph], ['Alkalinity', alkalinity]]) {
+    if (v !== undefined && !reading(v)) return res.status(400).json({ error: `${label} must be a number` });
+  }
+  if (notes !== undefined && (typeof notes !== 'string' || notes.length > 4000)) {
+    return res.status(400).json({ error: 'Notes must be text under 4000 characters' });
+  }
   const updates = {};
   if (chlorine !== undefined) updates.chlorine = chlorine;
   if (ph !== undefined) updates.ph = ph;
@@ -231,10 +243,12 @@ router.post('/appointments/:id/addons/custom', (req, res) => {
   if (!appt || appt.technicianId !== req.session.technicianId) {
     return res.status(404).json({ error: 'Appointment not found' });
   }
-  const name = (req.body.name || '').trim();
-  const price = Number(req.body.price);
+  const name = String(req.body.name || '').trim().slice(0, 120);
+  const price = Math.round(Number(req.body.price) * 100) / 100;
   if (!name) return res.status(400).json({ error: 'A name is required' });
-  if (!price || price <= 0) return res.status(400).json({ error: 'A price greater than $0 is required' });
+  if (!Number.isFinite(price) || price <= 0 || price > 5000) {
+    return res.status(400).json({ error: 'Enter a price between $0.01 and $5,000' });
+  }
   const entry = { id: `custom-${Date.now()}`, name, price };
   const addons = [...(appt.addons || []), entry];
   const updated = store.update('appointments', req.params.id, { addons });
@@ -269,7 +283,7 @@ router.post('/appointments/:id/photos', (req, res) => {
     const photo = { id: Date.now(), type, url, uploadedAt: new Date().toISOString() };
     const photos = [...(appt.photos || []), photo];
     const updated = store.update('appointments', req.params.id, { photos });
-    res.status(201).json(updated);
+    res.status(201).json(hideApptAddonPrices(updated));
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -285,7 +299,7 @@ router.delete('/appointments/:id/photos/:photoId', (req, res) => {
   deletePhoto(photo.url);
   const photos = (appt.photos || []).filter((p) => String(p.id) !== req.params.photoId);
   const updated = store.update('appointments', req.params.id, { photos });
-  res.json(updated);
+  res.json(hideApptAddonPrices(updated));
 });
 
 // Re-orders one day's stops (defaults to today) into an efficient route starting from
