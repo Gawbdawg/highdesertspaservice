@@ -1,3 +1,5 @@
+function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
   if (!res.ok) {
@@ -225,14 +227,14 @@ async function showDash(owner) {
   switcherRow.classList.toggle('hidden', !hasMultiple);
   if (hasMultiple) {
     const select = document.getElementById('propertySelect');
-    select.innerHTML = properties.map((p) => `<option value="${p.id}">${p.name}${p.address ? ' — ' + p.address : ''}</option>`).join('');
+    select.innerHTML = properties.map((p) => `<option value="${p.id}">${esc(p.name)}${p.address ? ' — ' + esc(p.address) : ''}</option>`).join('');
     select.onchange = () => { selectedPropertyId = Number(select.value); onPropertyChange(); };
   }
 
   const reqPropRow = document.getElementById('requestPropertyRow');
   reqPropRow.classList.toggle('hidden', !hasMultiple);
   const reqSelect = document.getElementById('requestPropertySelect');
-  reqSelect.innerHTML = properties.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
+  reqSelect.innerHTML = properties.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
 
   if (pendingSelectPropertyId && properties.some((p) => p.id === pendingSelectPropertyId)) {
     selectedPropertyId = pendingSelectPropertyId;
@@ -261,8 +263,8 @@ async function loadBriefing() {
     textEl.textContent = data.briefing.text;
     if (data.lastVisitSummary) {
       const v = data.lastVisitSummary;
-      lastVisitEl.innerHTML = `<strong>Last visit</strong> (${niceDateShort(v.date)}${properties.length > 1 && v.propertyName ? ' — ' + v.propertyName : ''}): ${v.text}`
-        + (v.note ? `<div class="tech-note-callout"><strong>Note from your technician:</strong> ${v.note}</div>` : '');
+      lastVisitEl.innerHTML = `<strong>Last visit</strong> (${niceDateShort(v.date)}${properties.length > 1 && v.propertyName ? ' — ' + esc(v.propertyName) : ''}): ${esc(v.text)}`
+        + (v.note ? `<div class="tech-note-callout"><strong>Note from your technician:</strong> ${esc(v.note)}</div>` : '');
       lastVisitEl.classList.remove('hidden');
     } else {
       lastVisitEl.classList.add('hidden');
@@ -329,7 +331,7 @@ document.getElementById('editPropertyBtn').addEventListener('click', () => {
   manualPins.epAddress = null;
   if (p.lat != null && p.lng != null) {
     const locatedLabel = p.addressManuallyPinned ? '📍 Manually placed on the map' : '✓ Located';
-    document.getElementById('epAddressVerifyStatus').innerHTML = `<span style="color:#256b32;">${locatedLabel}: ${p.geocodedAddress || p.address}</span>`;
+    document.getElementById('epAddressVerifyStatus').innerHTML = `<span style="color:#256b32;">${locatedLabel}: ${esc(p.geocodedAddress || p.address)}</span>`;
     lastVerifiedPropertyAddress.epAddress = p.address || null;
     showAddressMap('epAddressMap', p.lat, p.lng, p.geocodedAddress || p.address);
   } else {
@@ -437,7 +439,7 @@ function renderServiceSetup() {
       : `$${Number(d[d.currentFrequency]).toFixed(2)} per service`;
     content.innerHTML = `
       <h2 style="margin:0 0 4px; font-size:16px;">Your regular service</h2>
-      <p class="portal-sub" style="margin:0;">${FREQUENCY_LABELS[d.currentFrequency] || d.currentFrequency} — ${priceLine}</p>
+      <p class="portal-sub" style="margin:0;">${esc(FREQUENCY_LABELS[d.currentFrequency] || d.currentFrequency)} — ${priceLine}</p>
       <button class="btn small" id="ssEditBtn" style="margin-top:8px;">Change frequency</button>
     `;
     document.getElementById('ssEditBtn').addEventListener('click', () => {
@@ -581,9 +583,9 @@ async function loadOverview() {
 
   document.getElementById('overviewSummary').innerHTML = cards.map((c) => `
     <div class="owner-summary-card">
-      <div class="value">${c.value}</div>
-      <div class="label">${c.label}</div>
-      ${c.detail ? `<div class="detail">${c.detail}</div>` : ''}
+      <div class="value">${esc(c.value)}</div>
+      <div class="label">${esc(c.label)}</div>
+      ${c.detail ? `<div class="detail">${esc(c.detail)}</div>` : ''}
     </div>
   `).join('');
 }
@@ -630,8 +632,8 @@ function addIcalRow(label, url) {
   row.id = rowId;
   row.style.marginBottom = '8px';
   row.innerHTML = `
-    <label style="max-width:160px;">Platform<input type="text" class="ical-label-input" placeholder="e.g. Airbnb" value="${(label || '').replace(/"/g, '&quot;')}" /></label>
-    <label style="flex:1; min-width:220px;">Calendar link (iCal URL)<input type="text" class="ical-url-input" placeholder="https://www.airbnb.com/calendar/ical/....ics" value="${(url || '').replace(/"/g, '&quot;')}" /></label>
+    <label style="max-width:160px;">Platform<input type="text" class="ical-label-input" placeholder="e.g. Airbnb" value="${esc(label || '')}" /></label>
+    <label style="flex:1; min-width:220px;">Calendar link (iCal URL)<input type="text" class="ical-url-input" placeholder="https://www.airbnb.com/calendar/ical/....ics" value="${esc(url || '')}" /></label>
     <button class="btn small danger" type="button" onclick="removeIcalRow('${rowId}')">Remove</button>
   `;
   container.appendChild(row);
@@ -663,9 +665,9 @@ async function loadBookings() {
       return `
         <div class="owner-list-item" id="booking-row-${b.id}">
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <label>Start <input type="date" id="editBookingStart-${b.id}" value="${b.startDate}" /></label>
-            <label>End <input type="date" id="editBookingEnd-${b.id}" value="${b.endDate}" /></label>
-            <label style="flex:1; min-width:160px;">Notes <input type="text" id="editBookingNotes-${b.id}" value="${(b.notes || '').replace(/"/g, '&quot;')}" /></label>
+            <label>Start <input type="date" id="editBookingStart-${b.id}" value="${esc(b.startDate)}" /></label>
+            <label>End <input type="date" id="editBookingEnd-${b.id}" value="${esc(b.endDate)}" /></label>
+            <label style="flex:1; min-width:160px;">Notes <input type="text" id="editBookingNotes-${b.id}" value="${esc(b.notes || '')}" /></label>
           </div>
           <div style="display:flex; gap:8px;">
             <button class="btn small primary" onclick="saveEditBooking(${b.id})">Save</button>
@@ -681,10 +683,10 @@ async function loadBookings() {
         ${b.type === 'block'
           ? '<span class="badge cancelled">Blocked — no service</span>'
           : (b.source === 'ical'
-            ? `<span class="badge sent">Auto-synced${b.icalSourceLabel ? ' — ' + b.icalSourceLabel : ''}</span>`
+            ? `<span class="badge sent">Auto-synced${b.icalSourceLabel ? ' — ' + esc(b.icalSourceLabel) : ''}</span>`
             : '<span class="badge completed">Manual</span>')}
         ${b.conflict ? '<span class="badge cancelled">⚠ Overlaps another calendar</span>' : ''}
-        ${b.notes ? `<div class="job-meta">${b.notes}</div>` : ''}
+        ${b.notes ? `<div class="job-meta">${esc(b.notes)}</div>` : ''}
       </div>
       <div style="display:flex; gap:8px;">
         <button class="btn small" onclick="startEditBooking(${b.id})">Edit</button>
@@ -815,10 +817,10 @@ function renderBookingGanttGrid() {
       const bg = isBlock ? undefined : bookingColor(b.id);
       const sourceNote = b.icalSourceLabel ? ` (${b.icalSourceLabel})` : '';
       const conflictNote = b.conflict ? ' — ⚠ overlaps another calendar, possible double-booking' : '';
-      const title = `${label}${sourceNote} — ${niceDate(b.startDate)} to ${niceDate(b.endDate)}${conflictNote}`.replace(/"/g, '&quot;');
+      const title = `${label}${sourceNote} — ${niceDate(b.startDate)} to ${niceDate(b.endDate)}${conflictNote}`;
       const bgStyle = bg ? `background:${bg};` : '';
-      return `<div class="gantt-bar ${manualClass} ${conflictClass} ${blockClass} ${roundClass}" style="left:${left}%; width:${width}%; top:${top}px; ${bgStyle}" title="${title}" onclick="highlightBookingRow(${b.id})">
-        <span class="gantt-bar-label">${b.conflict ? '⚠ ' : ''}${label.replace(/</g, '&lt;')}</span>
+      return `<div class="gantt-bar ${manualClass} ${conflictClass} ${blockClass} ${roundClass}" style="left:${left}%; width:${width}%; top:${top}px; ${bgStyle}" title="${esc(title)}" onclick="highlightBookingRow(${b.id})">
+        <span class="gantt-bar-label">${b.conflict ? '⚠ ' : ''}${esc(label)}</span>
       </div>`;
     }).join('');
 
@@ -864,17 +866,17 @@ async function loadVisits() {
     <div class="owner-list-item" style="align-items:flex-start; flex-direction:column;">
       <div style="width:100%;">
         <strong>${niceDate(v.date)}</strong>
-        ${properties.length > 1 ? `<span class="job-meta">${v.propertyName}</span>` : ''}
+        ${properties.length > 1 ? `<span class="job-meta">${esc(v.propertyName)}</span>` : ''}
         <span class="badge ${v.status === 'completed' ? 'completed' : v.date < today ? 'draft' : 'scheduled'}">${v.status}</span>
-        ${v.serviceType ? `<div class="job-meta">${v.serviceType}</div>` : ''}
+        ${v.serviceType ? `<div class="job-meta">${esc(v.serviceType)}</div>` : ''}
       </div>
-      ${v.status === 'scheduled' ? renderVisitAddons(v) : (v.addons && v.addons.length ? `<div class="job-meta">Extras: ${v.addons.map((a) => `${a.name} ($${Number(a.price).toFixed(2)})`).join(', ')}</div>` : '')}
-      ${v.note ? `<div class="tech-note-callout"><strong>Note from your technician:</strong> ${v.note}</div>` : ''}
+      ${v.status === 'scheduled' ? renderVisitAddons(v) : (v.addons && v.addons.length ? `<div class="job-meta">Extras: ${v.addons.map((a) => `${esc(a.name)} ($${Number(a.price).toFixed(2)})`).join(', ')}</div>` : '')}
+      ${v.note ? `<div class="tech-note-callout"><strong>Note from your technician:</strong> ${esc(v.note)}</div>` : ''}
       ${renderVisitPhotos(v)}
       ${v.status === 'scheduled' ? `
         <div style="display:flex; gap:8px; margin-top:8px;">
-          <button class="btn small" onclick="moveVisit(${v.id}, '${v.date}', '${v.startTime || ''}')">Move</button>
-          <button class="btn small danger" onclick="cancelVisit(${v.id}, '${v.date}', '${v.startTime || ''}')">Cancel service</button>
+          <button class="btn small" onclick="moveVisit(${v.id}, ${esc(JSON.stringify(v.date))}, ${esc(JSON.stringify(v.startTime || ''))})">Move</button>
+          <button class="btn small danger" onclick="cancelVisit(${v.id}, ${esc(JSON.stringify(v.date))}, ${esc(JSON.stringify(v.startTime || ''))})">Cancel service</button>
         </div>
       ` : ''}
     </div>
@@ -984,9 +986,9 @@ function renderVisitPhotos(v) {
   return `
     <div class="job-photos" style="margin-top:8px;">
       ${photos.map((p) => `
-        <a class="job-photo" href="${p.url}" target="_blank" rel="noopener">
-          <img src="${p.url}" alt="${p.type} photo" />
-          <div class="job-photo-label">${p.type}</div>
+        <a class="job-photo" href="${esc(p.url)}" target="_blank" rel="noopener">
+          <img src="${esc(p.url)}" alt="${esc(p.type)} photo" />
+          <div class="job-photo-label">${esc(p.type)}</div>
         </a>
       `).join('')}
     </div>
@@ -1004,7 +1006,7 @@ function renderVisitAddons(v) {
       <div class="job-addon-chips">
         ${addonsCatalog.map((a) => `
           <button type="button" class="addon-chip ${attachedIds.includes(a.id) ? 'added' : ''}" onclick="toggleVisitAddon(${v.id}, ${a.id}, ${attachedIds.includes(a.id)})">
-            ${attachedIds.includes(a.id) ? '✓ ' : '+ '}${a.name} ($${Number(a.price).toFixed(2)})
+            ${attachedIds.includes(a.id) ? '✓ ' : '+ '}${esc(a.name)} ($${Number(a.price).toFixed(2)})
           </button>
         `).join('')}
       </div>
@@ -1036,10 +1038,10 @@ async function loadRequests() {
     <div class="owner-list-item">
       <div>
         <strong>${niceDate(r.requestedDate)}</strong>
-        ${properties.length > 1 ? `<span class="job-meta">${r.propertyName}</span>` : ''}
+        ${properties.length > 1 ? `<span class="job-meta">${esc(r.propertyName)}</span>` : ''}
         <span class="badge ${r.status === 'pending' ? 'draft' : r.status === 'scheduled' ? 'completed' : 'cancelled'}">${r.status}</span>
-        ${r.notes ? `<div class="job-meta">${r.notes}</div>` : ''}
-        ${r.addons && r.addons.length ? `<div class="job-meta">Extras: ${r.addons.map((a) => `${a.name} ($${Number(a.price).toFixed(2)})`).join(', ')}</div>` : ''}
+        ${r.notes ? `<div class="job-meta">${esc(r.notes)}</div>` : ''}
+        ${r.addons && r.addons.length ? `<div class="job-meta">Extras: ${r.addons.map((a) => `${esc(a.name)} ($${Number(a.price).toFixed(2)})`).join(', ')}</div>` : ''}
       </div>
       ${r.status === 'pending' ? `<button class="btn small danger" onclick="deleteRequest(${r.id})">Cancel</button>` : ''}
     </div>
@@ -1056,7 +1058,7 @@ function renderRequestAddonOptions() {
   row.classList.remove('hidden');
   list.innerHTML = addonsCatalog.map((a) => `
     <button type="button" class="addon-chip ${selectedAddonIds.has(a.id) ? 'added' : ''}" onclick="toggleRequestAddon(${a.id})">
-      ${selectedAddonIds.has(a.id) ? '✓ ' : '+ '}${a.name} ($${Number(a.price).toFixed(2)})
+      ${selectedAddonIds.has(a.id) ? '✓ ' : '+ '}${esc(a.name)} ($${Number(a.price).toFixed(2)})
     </button>
   `).join('');
 }
@@ -1222,7 +1224,7 @@ async function loadOwnerCalendar() {
   if (properties.length > 1) {
     const prevValue = filterSelect.value || 'all';
     filterSelect.innerHTML = '<option value="all">All properties</option>'
-      + properties.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
+      + properties.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
     filterSelect.value = [...filterSelect.options].some((o) => o.value === prevValue) ? prevValue : 'all';
     svcCalPropertyId = filterSelect.value === 'all' ? 'all' : Number(filterSelect.value);
   } else {
@@ -1272,10 +1274,10 @@ function renderOwnerCalendarGrid() {
     const dayAppts = apptsByDate[dateStr] || [];
     const dayRequests = requestsByDate[dateStr] || [];
     const apptChips = dayAppts.slice(0, 2).map((a) =>
-      `<div class="cal-appt-chip ${a.status}">${a.serviceType || 'Service'}${showPropertyLabel ? ' · ' + a.propertyName : ''}</div>`
+      `<div class="cal-appt-chip ${a.status}">${esc(a.serviceType || 'Service')}${showPropertyLabel ? ' · ' + esc(a.propertyName) : ''}</div>`
     ).join('');
     const requestChips = dayAppts.length === 0 ? dayRequests.slice(0, 2).map((r) =>
-      `<div class="cal-appt-chip" style="background:#fdf3e0; color:#8a5b00; border-left-color:#c98a00;">Requested${showPropertyLabel ? ' · ' + svcCalPropertyName(r.customerId) : ''}</div>`
+      `<div class="cal-appt-chip" style="background:#fdf3e0; color:#8a5b00; border-left-color:#c98a00;">Requested${showPropertyLabel ? ' · ' + esc(svcCalPropertyName(r.customerId)) : ''}</div>`
     ).join('') : '';
     const isSelected = svcCalSelectedDate === dateStr;
     html += `
@@ -1318,13 +1320,13 @@ window.onSvcCalDayClick = (dateStr) => {
           <strong>${niceDate(a.date)}</strong>
           <span class="badge ${a.status}">${a.status}</span>
         </div>
-        ${showPropertyLabel ? `<div class="job-meta">${a.propertyName}</div>` : ''}
-        ${a.serviceType ? `<div class="job-meta">${a.serviceType}</div>` : ''}
-        ${a.addons && a.addons.length ? `<div class="job-meta">Extras: ${a.addons.map((x) => x.name).join(', ')}</div>` : ''}
+        ${showPropertyLabel ? `<div class="job-meta">${esc(a.propertyName)}</div>` : ''}
+        ${a.serviceType ? `<div class="job-meta">${esc(a.serviceType)}</div>` : ''}
+        ${a.addons && a.addons.length ? `<div class="job-meta">Extras: ${a.addons.map((x) => esc(x.name)).join(', ')}</div>` : ''}
         ${a.status === 'scheduled' ? `
           <div style="display:flex; gap:8px; margin-top:6px;">
-            <button class="btn small" onclick="moveVisit(${a.id}, '${a.date}', '${a.startTime || ''}')">Move</button>
-            <button class="btn small danger" onclick="cancelVisit(${a.id}, '${a.date}', '${a.startTime || ''}')">Cancel service</button>
+            <button class="btn small" onclick="moveVisit(${a.id}, ${esc(JSON.stringify(a.date))}, ${esc(JSON.stringify(a.startTime || ''))})">Move</button>
+            <button class="btn small danger" onclick="cancelVisit(${a.id}, ${esc(JSON.stringify(a.date))}, ${esc(JSON.stringify(a.startTime || ''))})">Cancel service</button>
           </div>
         ` : ''}
       </div>
@@ -1337,8 +1339,8 @@ window.onSvcCalDayClick = (dateStr) => {
           <strong>${niceDate(r.requestedDate)}</strong>
           <span class="badge draft">Requested — pending confirmation</span>
         </div>
-        ${showPropertyLabel ? `<div class="job-meta">${svcCalPropertyName(r.customerId)}</div>` : ''}
-        ${r.notes ? `<div class="job-meta">${r.notes}</div>` : ''}
+        ${showPropertyLabel ? `<div class="job-meta">${esc(svcCalPropertyName(r.customerId))}</div>` : ''}
+        ${r.notes ? `<div class="job-meta">${esc(r.notes)}</div>` : ''}
         <button class="btn small danger" style="margin-top:6px;" onclick="cancelSvcCalRequest(${r.id})">Cancel request</button>
       </div>
     `).join('');
@@ -1376,7 +1378,7 @@ function renderSvcCalRequestPanel(dateStr) {
   const propertyPickerHtml = (svcCalPropertyId === 'all' && properties.length > 1) ? `
     <label>Property
       <select id="svcCalRequestPropertySelect">
-        ${properties.map((p) => `<option value="${p.id}" ${p.id === svcCalRequestPropertyId ? 'selected' : ''}>${p.name}</option>`).join('')}
+        ${properties.map((p) => `<option value="${p.id}" ${p.id === svcCalRequestPropertyId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
       </select>
     </label>
   ` : '';
@@ -1384,7 +1386,7 @@ function renderSvcCalRequestPanel(dateStr) {
     <div class="job-addon-chips" style="margin:6px 0;">
       ${addonsCatalog.map((a) => `
         <button type="button" class="addon-chip ${svcCalRequestAddonIds.has(a.id) ? 'added' : ''}" onclick="toggleSvcCalRequestAddon(${a.id})">
-          ${svcCalRequestAddonIds.has(a.id) ? '✓ ' : '+ '}${a.name} ($${Number(a.price).toFixed(2)})
+          ${svcCalRequestAddonIds.has(a.id) ? '✓ ' : '+ '}${esc(a.name)} ($${Number(a.price).toFixed(2)})
         </button>
       `).join('')}
     </div>
@@ -1715,7 +1717,7 @@ function renderAutopayCard() {
       ? currentOwner.autopayCardBrand.charAt(0).toUpperCase() + currentOwner.autopayCardBrand.slice(1)
       : 'Card';
     const cardDesc = currentOwner.autopayCardLast4 ? `${brand} ending in ${currentOwner.autopayCardLast4}` : 'a card on file';
-    statusEl.innerHTML = `<span style="color:#256b32;">✓ Autopay is on</span> — new invoices are automatically charged to ${cardDesc}. No need to pay them by hand.`;
+    statusEl.innerHTML = `<span style="color:#256b32;">✓ Autopay is on</span> — new invoices are automatically charged to ${esc(cardDesc)}. No need to pay them by hand.`;
     enableBtn.classList.add('hidden');
     disableBtn.classList.remove('hidden');
   } else {
@@ -1917,7 +1919,7 @@ function showAddressMap(containerId, lat, lng, label) {
     if (!map.__marker) map.__marker = L.marker([lat, lng]).addTo(map);
     else map.__marker.setLatLng([lat, lng]);
   }
-  if (label) map.__marker.bindPopup(label);
+  if (label) map.__marker.bindPopup(esc(label));
   setTimeout(() => map.invalidateSize(), 0);
 }
 
@@ -1973,7 +1975,7 @@ async function checkPropertyAddressField(inputId, statusId) {
     const result = await api('/api/owner/verify-address', { method: 'POST', body: JSON.stringify({ address }) });
     lastVerifiedPropertyAddress[inputId] = address;
     if (result.found) {
-      statusEl.innerHTML = `<span style="color:#256b32;">✓ Found: ${result.displayName}</span>`;
+      statusEl.innerHTML = `<span style="color:#256b32;">✓ Found: ${esc(result.displayName)}</span>`;
       showAddressMap(mapId, result.lat, result.lng, result.displayName);
     } else {
       statusEl.innerHTML = `<span style="color:#a3382f;">⚠ Couldn't find this address automatically — click the map below to mark the exact spot, and we'll save that location instead.</span>`;

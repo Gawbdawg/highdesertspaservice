@@ -1,3 +1,5 @@
+function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
   if (!res.ok) {
@@ -160,11 +162,11 @@ function renderJobsList(jobs, opts = {}) {
         <div>
           ${opts.numbered ? `<div class="job-meta" style="font-weight:700;">Stop ${i + 1}</div>` : ''}
           <div class="job-date">${niceDate(j.date)}</div>
-          <div class="job-customer">${j.customerName}</div>
-          <div class="job-meta">${j.serviceType}${j.customerAddress ? ' · ' + j.customerAddress : ''}</div>
-          ${j.customerPhone ? `<div class="job-meta">${j.customerPhone}</div>` : ''}
-          ${j.customerNotes ? `<div class="job-meta job-property-note">Property note: ${j.customerNotes}</div>` : ''}
-          ${j.notes ? `<div class="job-meta">Note: ${j.notes}</div>` : ''}
+          <div class="job-customer">${esc(j.customerName)}</div>
+          <div class="job-meta">${esc(j.serviceType)}${j.customerAddress ? ' · ' + esc(j.customerAddress) : ''}</div>
+          ${j.customerPhone ? `<div class="job-meta">${esc(j.customerPhone)}</div>` : ''}
+          ${j.customerNotes ? `<div class="job-meta job-property-note">Property note: ${esc(j.customerNotes)}</div>` : ''}
+          ${j.notes ? `<div class="job-meta">Note: ${esc(j.notes)}</div>` : ''}
           ${renderEquipmentMeta(j.customerEquipment)}
           ${renderChemSummary(j)}
         </div>
@@ -173,7 +175,7 @@ function renderJobsList(jobs, opts = {}) {
       ${renderPhotos(j)}
       ${renderAddons(j)}
       <div class="job-actions">
-        ${directionsUrl(j) ? `<a class="btn small" href="${directionsUrl(j)}" target="_blank" rel="noopener">Get directions</a>` : ''}
+        ${directionsUrl(j) ? `<a class="btn small" href="${esc(directionsUrl(j))}" target="_blank" rel="noopener">Get directions</a>` : ''}
         <button class="btn small" onclick="choosePhoto(${j.id}, 'after')">Add photo</button>
         <button class="btn small" onclick="toggleChemForm(${j.id})">${(j.chlorine || j.ph || j.alkalinity) ? 'Edit water test' : 'Log water test'}</button>
         ${j.status === 'scheduled' ? `<button class="btn small primary" onclick="markComplete(${j.id})">Mark complete</button>` : ''}
@@ -203,7 +205,7 @@ function updateTodayStrip(jobs) {
 // ---- Water test / dosage (real spa-chemistry math, not AI — see lib/chemistry.js) ----
 function renderChemSummary(j) {
   if (!j.chlorine && !j.ph && !j.alkalinity) return '';
-  const parts = [j.chlorine && `Cl ${j.chlorine}`, j.ph && `pH ${j.ph}`, j.alkalinity && `TA ${j.alkalinity}`].filter(Boolean).join(' · ');
+  const parts = [j.chlorine && `Cl ${esc(j.chlorine)}`, j.ph && `pH ${esc(j.ph)}`, j.alkalinity && `TA ${esc(j.alkalinity)}`].filter(Boolean).join(' · ');
   return `<div class="job-meta">Water test on file: ${parts}</div>`;
 }
 
@@ -211,11 +213,11 @@ function chemFormHtml(j) {
   return `
     <div class="chem-form hidden" id="chemForm${j.id}" style="margin-top:10px; padding-top:10px; border-top:1px solid #eef1f2;">
       <div class="calendar-form-row" style="margin-bottom:8px;">
-        <label style="flex:1; min-width:90px;">Chlorine (ppm)<input type="number" step="0.1" min="0" id="chem_cl_${j.id}" value="${j.chlorine || ''}" /></label>
-        <label style="flex:1; min-width:90px;">pH<input type="number" step="0.1" min="0" id="chem_ph_${j.id}" value="${j.ph || ''}" /></label>
-        <label style="flex:1; min-width:90px;">Alkalinity (ppm)<input type="number" step="1" min="0" id="chem_ta_${j.id}" value="${j.alkalinity || ''}" /></label>
+        <label style="flex:1; min-width:90px;">Chlorine (ppm)<input type="number" step="0.1" min="0" id="chem_cl_${j.id}" value="${esc(j.chlorine || '')}" /></label>
+        <label style="flex:1; min-width:90px;">pH<input type="number" step="0.1" min="0" id="chem_ph_${j.id}" value="${esc(j.ph || '')}" /></label>
+        <label style="flex:1; min-width:90px;">Alkalinity (ppm)<input type="number" step="1" min="0" id="chem_ta_${j.id}" value="${esc(j.alkalinity || '')}" /></label>
       </div>
-      <label>Service note <span style="font-weight:400; color:#7a8f97;">(the owner sees this exact text — good place for a recommendation)</span><textarea id="chem_notes_${j.id}" rows="2" placeholder="e.g. Spa shocked, recommend drain and fill next service">${j.notes || ''}</textarea></label>
+      <label>Service note <span style="font-weight:400; color:#7a8f97;">(the owner sees this exact text — good place for a recommendation)</span><textarea id="chem_notes_${j.id}" rows="2" placeholder="e.g. Spa shocked, recommend drain and fill next service">${esc(j.notes || '')}</textarea></label>
       <div style="display:flex; gap:8px; margin-top:6px;">
         <button class="btn primary small" onclick="saveChemistry(${j.id})">Save water test</button>
         <button class="btn small" onclick="toggleChemForm(${j.id})">Close</button>
@@ -244,12 +246,12 @@ window.saveChemistry = async (id) => {
     if (doseEl) {
       doseEl.innerHTML = result.dosageRecommendation.length
         ? `<div class="portal-sub" style="margin:10px 0 4px; font-weight:600;">✓ Saved — suggested dosage</div>` +
-          result.dosageRecommendation.map((r) => `<span class="dose-chip">${r.chemical}: ${r.amountOz} oz (~${r.amountTbsp} tbsp)</span>`).join('') +
+          result.dosageRecommendation.map((r) => `<span class="dose-chip">${esc(r.chemical)}: ${esc(r.amountOz)} oz (~${esc(r.amountTbsp)} tbsp)</span>`).join('') +
           `<div class="portal-sub" style="margin:6px 0 0;">Estimate — confirm with a fresh test after dosing.</div>`
         : `<div class="portal-sub" style="margin:10px 0 0; color:#256b32;">✓ Saved — everything's already in range, no dosage needed.</div>`;
     }
   } catch (e) {
-    if (doseEl) doseEl.innerHTML = `<div class="portal-error" style="margin-top:8px;">${(e.message || 'Could not save water test')}</div>`;
+    if (doseEl) doseEl.innerHTML = `<div class="portal-error" style="margin-top:8px;">${esc(e.message || 'Could not save water test')}</div>`;
   }
 };
 
@@ -263,12 +265,12 @@ function renderAddons(j) {
       <div class="job-addon-chips">
         ${addonsCatalog.map((a) => `
           <button class="addon-chip ${attachedIds.includes(a.id) ? 'added' : ''}" onclick="toggleAddon(${j.id}, ${a.id}, ${attachedIds.includes(a.id)})">
-            ${attachedIds.includes(a.id) ? '✓ ' : '+ '}${a.name}
+            ${attachedIds.includes(a.id) ? '✓ ' : '+ '}${esc(a.name)}
           </button>
         `).join('')}
         ${customAttached.map((a) => `
-          <button class="addon-chip added" onclick="removeCustomAddon(${j.id}, '${a.id}')">
-            ✓ ${a.name}
+          <button class="addon-chip added" onclick="removeCustomAddon(${j.id}, ${esc(JSON.stringify(a.id))})">
+            ✓ ${esc(a.name)}
           </button>
         `).join('')}
         <button class="addon-chip" onclick="addCustomAddon(${j.id})">+ Other…</button>
@@ -320,7 +322,7 @@ function renderEquipmentMeta(eq) {
   if (eq.brand || eq.model) parts.push([eq.brand, eq.model].filter(Boolean).join(' '));
   if (eq.filterType) parts.push('Filter: ' + eq.filterType);
   if (parts.length === 0) return '';
-  return `<div class="job-meta">${parts.join(' · ')}</div>`;
+  return `<div class="job-meta">${esc(parts.join(' · '))}</div>`;
 }
 
 function renderPhotos(j) {
@@ -329,8 +331,8 @@ function renderPhotos(j) {
   return `<div class="job-photos">
     ${photos.map((p) => `
       <div class="job-photo">
-        <img src="${p.url}" alt="${p.type} photo" />
-        <div class="job-photo-label">${p.type}</div>
+        <img src="${esc(p.url)}" alt="${esc(p.type)} photo" />
+        <div class="job-photo-label">${esc(p.type)}</div>
         <button class="btn small" onclick="removePhoto(${j.id}, ${p.id})">Delete</button>
       </div>
     `).join('')}
@@ -626,7 +628,7 @@ function renderTechCalendarGrid() {
     const dayAppts = apptsByDate[dateStr] || [];
     const blocked = timeOffByDate[dateStr];
     const apptChips = dayAppts.slice(0, 3).map((a) =>
-      `<div class="cal-appt-chip ${a.status}">${a.customerName}</div>`
+      `<div class="cal-appt-chip ${a.status}">${esc(a.customerName)}</div>`
     ).join('');
     const blockedChip = blocked ? '<div class="cal-appt-chip" style="background:repeating-linear-gradient(45deg,#eceff1,#eceff1 6px,#dde3e6 6px,#dde3e6 12px); color:#5a6b73; border-left-color:#8a99a1;">Blocked off</div>' : '';
     html += `
@@ -653,16 +655,16 @@ window.onTechCalDayClick = (dateStr) => {
     html += '<div class="day-detail-list">' + dayAppts.map((a) => `
       <div class="owner-list-item">
         <div>
-          <strong>${a.customerName}</strong>
-          <div class="job-meta">${a.serviceType || ''}</div>
-          ${a.customerNotes ? `<div class="job-meta job-property-note">Property note: ${a.customerNotes}</div>` : ''}
+          <strong>${esc(a.customerName)}</strong>
+          <div class="job-meta">${esc(a.serviceType || '')}</div>
+          ${a.customerNotes ? `<div class="job-meta job-property-note">Property note: ${esc(a.customerNotes)}</div>` : ''}
         </div>
         <span class="badge ${a.status}">${a.status}</span>
       </div>
     `).join('') + '</div>';
   }
   if (blocked) {
-    html += `<div class="portal-sub" style="margin-top:10px;">Blocked off${blocked.note ? ' — ' + blocked.note : ''}. <a href="#" onclick="deleteTimeOff(${blocked.id}); return false;">Remove block</a></div>`;
+    html += `<div class="portal-sub" style="margin-top:10px;">Blocked off${blocked.note ? ' — ' + esc(blocked.note) : ''}. <a href="#" onclick="deleteTimeOff(${blocked.id}); return false;">Remove block</a></div>`;
   }
   panel.innerHTML = html;
 };
@@ -697,7 +699,7 @@ async function loadTimeOff() {
     <div class="owner-list-item">
       <div>
         <strong>${niceDate(t.date)}</strong>
-        ${t.note ? `<div class="job-meta">${t.note}</div>` : ''}
+        ${t.note ? `<div class="job-meta">${esc(t.note)}</div>` : ''}
       </div>
       <button class="btn small danger" onclick="deleteTimeOff(${t.id})">Remove</button>
     </div>
@@ -847,7 +849,7 @@ async function loadPaySummary() {
         <div class="owner-list-item">
           <div>
             <strong>${niceDate(p.date)}</strong>
-            ${p.note ? `<div class="job-meta">${String(p.note).replace(/</g, '&lt;')}</div>` : ''}
+            ${p.note ? `<div class="job-meta">${esc(p.note)}</div>` : ''}
           </div>
           <strong>$${p.amount.toFixed(2)}</strong>
         </div>
