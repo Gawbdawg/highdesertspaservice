@@ -4,7 +4,7 @@ const card = document.getElementById('payCard');
 
 async function load() {
   try {
-    const res = await fetch(`/api/pay/${invoiceId}`);
+    const res = await fetch(`/api/pay/${encodeURIComponent(invoiceId)}`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Invoice not found');
     render(data);
@@ -74,7 +74,7 @@ function render(invoice) {
   }
 
   if (invoice.status === 'bundled') {
-    const combinedLink = invoice.bundledIntoInvoiceId ? `${window.location.origin}/pay/${invoice.bundledIntoInvoiceId}` : null;
+    const combinedLink = invoice.bundledIntoPayToken ? `${window.location.origin}/pay/${encodeURIComponent(invoice.bundledIntoPayToken)}` : null;
     card.innerHTML = `
       <h1>Invoice #${invoice.id}</h1>
       <p class="portal-sub">This charge has been combined into a monthly invoice.${combinedLink ? ' Please use the link below to view and pay it.' : ' Please contact High Desert Spa Service for your current invoice link.'}</p>
@@ -118,7 +118,7 @@ function render(invoice) {
     btn.disabled = true;
     btn.textContent = 'Redirecting to secure checkout…';
     try {
-      const res = await fetch(`/api/pay/${invoiceId}/checkout`, { method: 'POST' });
+      const res = await fetch(`/api/pay/${encodeURIComponent(invoiceId)}/checkout`, { method: 'POST' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not start checkout');
       window.location.href = data.url;

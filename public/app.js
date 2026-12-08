@@ -2615,8 +2615,18 @@ window.editCombinedInvoice = (id) => {
 
 // Opens the same public, no-login invoice page a customer/owner would see from a pay
 // link — the invoice's amount, due date, and (if Stripe is configured) a way to pay it.
-window.viewInvoice = (id) => {
-  window.open(`${window.location.origin}/pay/${id}`, '_blank');
+window.viewInvoice = async (id) => {
+  // Open the tab synchronously (popup blockers), then point it at the token link.
+  const win = window.open('', '_blank');
+  try {
+    const res = await fetch(`/api/invoices/${encodeURIComponent(id)}/pay-link`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not get the pay link');
+    if (win) win.location.href = data.url; else window.location.href = data.url;
+  } catch (e) {
+    if (win) win.close();
+    alert(e.message);
+  }
 };
 
 // Emails the invoice straight to whoever's billed for it — the owner's email if the
