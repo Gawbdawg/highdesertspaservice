@@ -112,6 +112,26 @@ app.listen(PORT, () => {
   // Make sure the repair-account feature's catalog entries (Diagnostic Visit service,
   // Emergency Service addon) exist without the admin having to add them by hand —
   // matches by name, so this is a no-op after the first run. See lib/store.js.
+  // One-time extra admin login, set from Render: add NEW_ADMIN_USERNAME and
+  // NEW_ADMIN_PASSWORD (8+ characters) as environment settings, restart, then delete
+  // both settings. Never changes an existing login's password: if the name is already
+  // taken, nothing happens.
+  (() => {
+    const newUser = (process.env.NEW_ADMIN_USERNAME || '').trim();
+    const newPass = process.env.NEW_ADMIN_PASSWORD || '';
+    if (!newUser && !newPass) return;
+    if (!newUser || newPass.length < 8) {
+      console.error('[admin] NEW_ADMIN_USERNAME and an 8+ character NEW_ADMIN_PASSWORD are both needed; no login was created.');
+      return;
+    }
+    const taken = store.getAll('admins').some((a) => (a.username || '').toLowerCase() === newUser.toLowerCase());
+    if (taken) {
+      console.log(`[admin] A login named "${newUser}" already exists, so nothing was changed. Delete NEW_ADMIN_USERNAME and NEW_ADMIN_PASSWORD on Render.`);
+      return;
+    }
+    store.create('admins', { name: newUser, username: newUser, passwordHash: require('./lib/auth').hashPassword(newPass) });
+    console.log(`[admin] Created admin login "${newUser}". Delete NEW_ADMIN_USERNAME and NEW_ADMIN_PASSWORD on Render now.`);
+  })();
   const seedResult = store.ensureDefaultCatalogEntries();
   if (seedResult.diagnosticServiceAdded) console.log('Added default "Diagnostic Visit" service ($125) to the catalog.');
   if (seedResult.emergencyAddonAdded) console.log('Added default "Emergency Service (within 24 hrs)" add-on ($75) to the catalog.');
