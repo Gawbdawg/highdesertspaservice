@@ -1,6 +1,7 @@
 const express = require('express');
 const store = require('../lib/store');
 const { hashPassword, checkPassword, sanitizeAdmin, requireAdminAuth } = require('../lib/auth');
+const { limits } = require('../lib/rateLimit');
 const router = express.Router();
 
 // Public — tells the login page whether to show "log in" or "create the first admin account."
@@ -10,7 +11,7 @@ router.get('/status', (req, res) => {
 
 // Public, but only works once: creates the very first admin account for this install.
 // After that, admins are managed from Settings (see routes/admins.js).
-router.post('/setup', (req, res) => {
+router.post('/setup', limits.signup, (req, res) => {
   if (store.getAll('admins').length > 0) {
     return res.status(400).json({ error: 'An admin account already exists — log in instead.' });
   }
@@ -30,7 +31,7 @@ router.post('/setup', (req, res) => {
   res.status(201).json(sanitizeAdmin(admin));
 });
 
-router.post('/login', (req, res) => {
+router.post('/login', limits.login, (req, res) => {
   const { username, password } = req.body;
   if (!username || !password) {
     return res.status(400).json({ error: 'Username and password are required' });

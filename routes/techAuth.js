@@ -2,9 +2,10 @@ const express = require('express');
 const store = require('../lib/store');
 const { checkPassword, hashPassword, sanitizeTechnician, requireAdminAuth } = require('../lib/auth');
 const { requestLoginCode, verifyLoginCode } = require('../lib/emailLogin');
+const { limits } = require('../lib/rateLimit');
 const router = express.Router();
 
-router.post('/login', (req, res) => {
+router.post('/login', limits.login, (req, res) => {
   const { username, password } = req.body;
   if (!username || !password) {
     return res.status(400).json({ error: 'Username and password are required' });
@@ -27,7 +28,7 @@ router.post('/login', (req, res) => {
 // Reuses the exact same lib/emailLogin.js helpers as the owner portal (they're
 // collection-agnostic), just pointed at 'technicians' — a verified code stands in for
 // the current password an account-settings change would otherwise require.
-router.post('/request-password-reset', async (req, res) => {
+router.post('/request-password-reset', limits.sendCode, async (req, res) => {
   const { email } = req.body;
   if (!email || !email.trim()) return res.status(400).json({ error: 'Email is required' });
   try {
@@ -42,7 +43,7 @@ router.post('/request-password-reset', async (req, res) => {
   res.json({ sent: true, message: "If that email is on file, we've sent a password reset code." });
 });
 
-router.post('/reset-password', (req, res) => {
+router.post('/reset-password', limits.verifyCode, (req, res) => {
   const { email, code, newPassword } = req.body;
   if (!email || !code || !newPassword) {
     return res.status(400).json({ error: 'Email, code, and a new password are required' });

@@ -12,6 +12,15 @@ const stripe = require('../lib/stripeClient');
 const ai = require('../lib/ai');
 const router = express.Router();
 
+// A real calendar date in YYYY-MM-DD form (rejects 2026-02-31, 2026-99-99, garbage).
+function isRealDate(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T12:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+const MAX_FUTURE_DATE = () => `${Number(businessDate().slice(0, 4)) + 3}${businessDate().slice(4)}`;
+const EMAIL_RE = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
+
 router.use(requireOwnerAuth);
 
 // Only properties belonging to the logged-in owner may ever be touched below.
@@ -44,7 +53,15 @@ router.put('/account', (req, res) => {
   const { name, email, phone, username, password, currentPassword } = req.body;
   const updates = {};
   if (name !== undefined) updates.name = name;
-  if (email !== undefined) updates.email = email;
+  if (email !== undefined) {
+    const normEmail = String(email || '').trim().toLowerCase();
+    if (normEmail && !EMAIL_RE.test(normEmail)) return res.status(400).json({ error: 'Enter a valid email address' });
+    if (normEmail && normEmail !== (owner.email || '').trim().toLowerCase()) {
+      const taken = store.getAll('owners').find((o) => o.id !== owner.id && (o.email || '').trim().toLowerCase() === normEmail);
+      if (taken) return res.status(400).json({ error: 'That email is already used by another account' });
+    }
+    updates.email = normEmail;
+  }
   if (phone !== undefined) updates.phone = phone;
 
   if (username !== undefined && username !== owner.username) {
@@ -421,8 +438,8 @@ router.post('/properties/:id/schedule-service', (req, res) => {
   if (!['weekly', 'biweekly', 'every4weeks'].includes(frequency)) {
     return res.status(400).json({ error: 'Choose a valid frequency.' });
   }
-  if (!startDate) {
-    return res.status(400).json({ error: 'Pick a start date.' });
+  if (!isRealDate(startDate) || startDate < businessDate() || startDate > MAX_FUTURE_DATE()) {
+    return res.status(400).json({ error: 'Pick a start date from today on.' });
   }
   const today = businessDate();
   const hasUpcoming = store.getAll('appointments')
@@ -463,8 +480,8 @@ router.put('/properties/:id/service-frequency', (req, res) => {
   if (!['weekly', 'biweekly', 'every4weeks'].includes(frequency)) {
     return res.status(400).json({ error: 'Choose a valid frequency.' });
   }
-  if (!startDate) {
-    return res.status(400).json({ error: 'Pick a start date.' });
+  if (!isRealDate(startDate) || startDate < businessDate() || startDate > MAX_FUTURE_DATE()) {
+    return res.status(400).json({ error: 'Pick a start date from today on.' });
   }
   const today = businessDate();
   const toRemove = store.getAll('appointments')
@@ -589,7 +606,7 @@ router.post('/appointments/:id/move', (req, res) => {
   if (!appt) return res.status(404).json({ error: 'Upcoming visit not found' });
 
   const { date } = req.body;
-  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+  if (!isRealDate(date) || date > MAX_FUTURE_DATE()) {
     return res.status(400).json({ error: 'A valid new date is required' });
   }
   const todayStr = businessDate();
@@ -644,6 +661,9 @@ router.post('/bookings', (req, res) => {
   if (!propertyId || !startDate || !endDate) {
     return res.status(400).json({ error: 'propertyId, startDate and endDate are required' });
   }
+  if (!isRealDate(startDate) || !isRealDate(endDate) || endDate < startDate || endDate > MAX_FUTURE_DATE()) {
+    return res.status(400).json({ error: 'Enter a valid check-in and check-out date (check-out on or after check-in).' });
+  }
   if (!myProperty(req, propertyId)) return res.status(404).json({ error: 'Property not found' });
   // 'block' is kept as a calendar label for the owner's own reference (e.g. a
   // renovation) — it no longer changes scheduling in any way: every property still
@@ -685,6 +705,9 @@ router.put('/bookings/:id', (req, res) => {
   if (!startDate || !endDate) {
     return res.status(400).json({ error: 'startDate and endDate are required' });
   }
+  if (!isRealDate(startDate) || !isRealDate(endDate) || endDate < startDate || endDate > MAX_FUTURE_DATE()) {
+    return res.status(400).json({ error: 'Enter a valid check-in and check-out date (check-out on or after check-in).' });
+  }
   const updates = { startDate, endDate };
   if (notes !== undefined) updates.notes = notes;
   if (booking.source === 'ical') updates.source = 'manual';
@@ -722,6 +745,9 @@ router.post('/service-requests', (req, res) => {
   const { propertyId, requestedDate, notes, addonIds } = req.body;
   if (!propertyId || !requestedDate) {
     return res.status(400).json({ error: 'propertyId and requestedDate are required' });
+  }
+  if (!isRealDate(requestedDate) || requestedDate < businessDate() || requestedDate > MAX_FUTURE_DATE()) {
+    return res.status(400).json({ error: 'Pick a date from today on.' });
   }
   const property = myProperty(req, propertyId);
   if (!property) return res.status(404).json({ error: 'Property not found' });

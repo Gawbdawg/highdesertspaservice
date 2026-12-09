@@ -1,15 +1,17 @@
+function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
 const invoiceId = window.location.pathname.split('/').filter(Boolean).pop();
 const params = new URLSearchParams(window.location.search);
 const card = document.getElementById('payCard');
 
 async function load() {
   try {
-    const res = await fetch(`/api/pay/${invoiceId}`);
+    const res = await fetch(`/api/pay/${encodeURIComponent(invoiceId)}`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Invoice not found');
     render(data);
   } catch (e) {
-    card.innerHTML = `<h1>Invoice not found</h1><p class="portal-sub">${e.message}</p>`;
+    card.innerHTML = `<h1>Invoice not found</h1><p class="portal-sub">${esc(e.message)}</p>`;
   }
 }
 
@@ -45,7 +47,7 @@ function lineItemsHtml(invoice) {
     <div style="text-align:left; border-top:1px solid #eef1f2; border-bottom:1px solid #eef1f2; margin:12px 0; padding:8px 0;">
       ${groups.map((g) => `
         <div style="display:flex; justify-content:space-between; font-size:13px; padding:3px 0; color:#46606b;">
-          <span>${spansMultipleProperties ? g.customerName + ' — ' : ''}${g.serviceType}${g.count > 1 ? ` × ${g.count}` : ''}</span>
+          <span>${spansMultipleProperties ? esc(g.customerName) + ' — ' : ''}${esc(g.serviceType)}${g.count > 1 ? ` × ${g.count}` : ''}</span>
           <span>$${g.total.toFixed(2)}</span>
         </div>
       `).join('')}
@@ -59,7 +61,7 @@ function lineItemsHtml(invoice) {
 // sees, instead of just a bare dollar figure with no context.
 function descriptionHtml(invoice) {
   if (!invoice.description) return '';
-  return `<p class="portal-sub" style="margin:2px 0 0;">${invoice.description}</p>`;
+  return `<p class="portal-sub" style="margin:2px 0 0;">${esc(invoice.description)}</p>`;
 }
 
 function render(invoice) {
@@ -68,17 +70,17 @@ function render(invoice) {
   if (invoice.status === 'paid' || params.get('paid') === '1') {
     card.innerHTML = `
       <h1>Thanks!</h1>
-      <p class="portal-sub">This invoice for $${amount}${invoice.description ? ` (${invoice.description})` : ''} has been paid. We appreciate your business.</p>
+      <p class="portal-sub">This invoice for $${amount}${invoice.description ? ` (${esc(invoice.description)})` : ''} has been paid. We appreciate your business.</p>
     `;
     return;
   }
 
   if (invoice.status === 'bundled') {
-    const combinedLink = invoice.bundledIntoInvoiceId ? `${window.location.origin}/pay/${invoice.bundledIntoInvoiceId}` : null;
+    const combinedLink = invoice.bundledIntoPayToken ? `${window.location.origin}/pay/${encodeURIComponent(invoice.bundledIntoPayToken)}` : null;
     card.innerHTML = `
-      <h1>Invoice #${invoice.id}</h1>
+      <h1>Invoice #${esc(invoice.id)}</h1>
       <p class="portal-sub">This charge has been combined into a monthly invoice.${combinedLink ? ' Please use the link below to view and pay it.' : ' Please contact High Desert Spa Service for your current invoice link.'}</p>
-      ${combinedLink ? `<a class="btn primary" href="${combinedLink}">View combined invoice</a>` : ''}
+      ${combinedLink ? `<a class="btn primary" href="${esc(combinedLink)}">View combined invoice</a>` : ''}
     `;
     return;
   }
@@ -90,11 +92,11 @@ function render(invoice) {
   // "contact us" message rather than implying something's broken.
   if (!invoice.stripeConfigured) {
     const payAction = invoice.waveViewUrl
-      ? `<a class="btn primary" href="${invoice.waveViewUrl}" target="_blank" rel="noopener noreferrer">Pay online</a>`
+      ? `<a class="btn primary" href="${esc(invoice.waveViewUrl)}" target="_blank" rel="noopener noreferrer">Pay online</a>`
       : `<p class="portal-sub">Please contact High Desert Spa Service to arrange payment.</p>`;
     card.innerHTML = `
-      <h1>Invoice #${invoice.id}</h1>
-      <p class="portal-sub">${invoice.customerName ? invoice.customerName + ' — ' : ''}Amount due: $${amount}${invoice.dueDate ? ` (due ${invoice.dueDate})` : ''}</p>
+      <h1>Invoice #${esc(invoice.id)}</h1>
+      <p class="portal-sub">${invoice.customerName ? esc(invoice.customerName) + ' — ' : ''}Amount due: $${amount}${invoice.dueDate ? ` (due ${esc(invoice.dueDate)})` : ''}</p>
       ${descriptionHtml(invoice)}
       ${lineItemsHtml(invoice)}
       ${payAction}
@@ -103,8 +105,8 @@ function render(invoice) {
   }
 
   card.innerHTML = `
-    <h1>Invoice #${invoice.id}</h1>
-    <p class="portal-sub">${invoice.customerName ? invoice.customerName + ' — ' : ''}Amount due: $${amount}${invoice.dueDate ? ` (due ${invoice.dueDate})` : ''}</p>
+    <h1>Invoice #${esc(invoice.id)}</h1>
+    <p class="portal-sub">${invoice.customerName ? esc(invoice.customerName) + ' — ' : ''}Amount due: $${amount}${invoice.dueDate ? ` (due ${esc(invoice.dueDate)})` : ''}</p>
     ${descriptionHtml(invoice)}
     ${lineItemsHtml(invoice)}
     <div id="payError" class="portal-error hidden"></div>
@@ -118,7 +120,7 @@ function render(invoice) {
     btn.disabled = true;
     btn.textContent = 'Redirecting to secure checkout…';
     try {
-      const res = await fetch(`/api/pay/${invoiceId}/checkout`, { method: 'POST' });
+      const res = await fetch(`/api/pay/${encodeURIComponent(invoiceId)}/checkout`, { method: 'POST' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not start checkout');
       window.location.href = data.url;
