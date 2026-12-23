@@ -218,7 +218,7 @@ async function showDash(owner) {
   document.getElementById('addPropertyForm').classList.add('hidden');
   document.getElementById('cancelAddPropertyBtn').classList.remove('hidden');
   document.getElementById('ownerTabs').classList.remove('hidden');
-  switchTab('overview');
+  switchTab(window.location.hash === '#bills' ? 'bills' : 'overview');
 
   const hasMultiple = properties.length > 1;
   const switcherRow = document.getElementById('propertySwitcherRow');
@@ -247,7 +247,89 @@ async function showDash(owner) {
   loadRequests();
   loadOverview();
   loadBriefing();
+  loadBills();
 }
+
+// ---- Bills ----
+// Unpaid invoices with a Pay button (the same /pay page the emailed invoices use), then
+// recently paid ones.
+function billText(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function billMoney(n) {
+  return Number(n || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+}
+
+// Bills just paid in this browser tab. The bank's confirmation can take a moment to reach
+// us, and a Pay button showing in the meantime could get someone to pay twice.
+function justPaid(id) {
+  try {
+    const at = JSON.parse(sessionStorage.getItem('paidInvoices') || '{}')[id];
+    return !!at && Date.now() - at < 60 * 60 * 1000;
+  } catch (e) {
+    return false;
+  }
+}
+
+function billCard(b, today) {
+  const paid = b.status === 'paid';
+  const processing = !paid && justPaid(b.id);
+  const overdue = !paid && !processing && b.dueDate && b.dueDate < today;
+  const due = b.amount - (paid ? 0 : b.amountPaid);
+  let when = '';
+  if (paid) when = b.paidDate ? `Paid ${niceDateShort(b.paidDate)}` : 'Paid';
+  else if (b.dueDate) when = overdue ? `Was due ${niceDateShort(b.dueDate)}` : `Due ${niceDateShort(b.dueDate)}`;
+  let action = '';
+  if (processing) action = '<span class="badge sent">Payment processing</span>';
+  else if (!paid && b.payUrl) action = `<a class="btn primary bill-pay" href="${billText(b.payUrl)}">Pay ${billMoney(due)}</a>`;
+  else if (!paid) action = '<span class="portal-sub" style="margin:0;">Contact us to pay this one</span>';
+  return `
+    <div class="bill-card">
+      <div class="bill-main">
+        <div class="bill-title">${billText(b.propertyName || 'All properties')}</div>
+        <div class="portal-sub" style="margin:2px 0 0;">Invoice #${b.id} · ${billText(b.description)}</div>
+        <div class="bill-when${overdue ? ' overdue' : ''}">${when}${!paid && b.amountPaid > 0 ? ` · ${billMoney(b.amountPaid)} already paid` : ''}</div>
+      </div>
+      <div class="bill-side">
+        <div class="bill-amount">${billMoney(paid ? b.amount : due)}</div>
+        ${action}
+      </div>
+    </div>`;
+}
+
+async function loadBills() {
+  const unpaidEl = document.getElementById('billsUnpaid');
+  const totalEl = document.getElementById('billsTotal');
+  const badge = document.getElementById('unpaidBillsBadge');
+  try {
+    const { today, unpaid, paid } = await api('/api/owner/bills');
+    const open = unpaid.filter((b) => !justPaid(b.id));
+    badge.textContent = open.length;
+    badge.classList.toggle('hidden', open.length === 0);
+    const total = open.reduce((sum, b) => sum + b.amount - b.amountPaid, 0);
+    totalEl.textContent = open.length
+      ? `You owe ${billMoney(total)} on ${open.length} bill${open.length === 1 ? '' : 's'}.`
+      : "You're all paid up. Thank you!";
+    unpaidEl.innerHTML = unpaid.map((b) => billCard(b, today)).join('');
+    document.getElementById('billsPaidWrap').classList.toggle('hidden', paid.length === 0);
+    document.getElementById('billsPaid').innerHTML = paid.map((b) => billCard(b, today)).join('');
+  } catch (e) {
+    totalEl.textContent = 'Your bills could not be loaded. Please refresh the page to try again.';
+  }
+}
+
+// Opening the pay page from here: remember to offer a way back afterward.
+document.getElementById('billsUnpaid').addEventListener('click', (e) => {
+  if (!e.target.closest('.bill-pay')) return;
+  try { sessionStorage.setItem('payFromPortal', '1'); } catch (err) { /* private browsing */ }
+});
+
+// Coming back with the browser's Back button can show an old copy of the page.
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted && currentOwner) loadBills();
+});
 
 // ---- Home briefing (Ripple) ----
 // One short, warm status line (real AI if the office has set it up, a plain template

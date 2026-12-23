@@ -2,12 +2,30 @@ const invoiceId = window.location.pathname.split('/').filter(Boolean).pop();
 const params = new URLSearchParams(window.location.search);
 const card = document.getElementById('payCard');
 
+// Opened from the owner portal's Bills tab: offer a way back once this page has loaded.
+function portalLink() {
+  let fromPortal = false;
+  try { fromPortal = sessionStorage.getItem('payFromPortal') === '1'; } catch (e) { /* private browsing */ }
+  if (fromPortal) card.insertAdjacentHTML('beforeend', '<p style="margin:14px 0 0;"><a href="/owner#bills">Back to my bills</a></p>');
+}
+
+// Lets the portal show "Payment processing" until the payment is confirmed.
+function rememberPaid() {
+  try {
+    const seen = JSON.parse(sessionStorage.getItem('paidInvoices') || '{}');
+    seen[invoiceId] = Date.now();
+    sessionStorage.setItem('paidInvoices', JSON.stringify(seen));
+  } catch (e) { /* private browsing */ }
+}
+
 async function load() {
   try {
     const res = await fetch(`/api/pay/${invoiceId}`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Invoice not found');
+    if (params.get('paid') === '1' && data.status !== 'paid') rememberPaid();
     render(data);
+    portalLink();
   } catch (e) {
     card.innerHTML = `<h1>Invoice not found</h1><p class="portal-sub">${e.message}</p>`;
   }

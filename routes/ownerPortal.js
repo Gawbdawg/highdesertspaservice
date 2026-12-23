@@ -10,6 +10,7 @@ const { generateRecurringSeries } = require('../lib/scheduleFromFrequency');
 const { businessTimeToUtc, businessDate, businessDateDaysAgo } = require('../lib/timezone');
 const stripe = require('../lib/stripeClient');
 const ai = require('../lib/ai');
+const { invoiceDescription } = require('../lib/invoiceDescription');
 const router = express.Router();
 
 router.use(requireOwnerAuth);
@@ -19,6 +20,17 @@ function myProperty(req, propertyId) {
   const property = store.getById('customers', propertyId);
   if (!property || property.ownerId !== req.session.ownerId) return null;
   return property;
+}
+
+// Bills this owner can see: the ones billed to them, plus ones on their properties that
+// aren't billed to anyone in particular. An invoice billed to a different owner (say, the
+// home changed hands) stays private to that owner. Drafts haven't been sent yet, and
+// bundled ones are already inside a combined monthly invoice, so neither shows.
+function ownerBills(ownerId) {
+  const mine = new Set(store.getAll('customers').filter((c) => c.ownerId === ownerId).map((c) => c.id));
+  return store.getAll('invoices')
+    .filter((i) => (i.ownerId ? i.ownerId === ownerId : mine.has(i.customerId)))
+    .filter((i) => i.status !== 'draft' && i.status !== 'bundled');
 }
 
 // Three property types an owner can pick: 'vacation' and 'repair' are explicit
@@ -139,13 +151,9 @@ router.get('/briefing', async (req, res) => {
   const pendingRequests = store.getAll('serviceRequests')
     .filter((r) => myPropertyIds.includes(r.customerId) && r.status === 'pending').length;
 
-  const balanceDue = store.getAll('invoices')
-    // status:'bundled' invoices are excluded here — they've been rolled up into a
-    // combined monthly invoice (see lib/monthlyInvoice.js) and would otherwise be
-    // double-counted alongside that combined invoice's own amount.
-    .filter((i) => (i.ownerId === owner.id || myPropertyIds.includes(i.customerId))
-      && i.status !== 'paid' && i.status !== 'draft' && i.status !== 'bundled')
-    .reduce((sum, i) => sum + Number(i.amount || 0), 0);
+  const balanceDue = ownerBills(owner.id)
+    .filter((i) => i.status !== 'paid')
+    .reduce((sum, i) => sum + Number(i.amount || 0) - Number(i.waveAmountPaid || 0), 0);
 
   let lastVisitSummary = null;
   if (lastCompleted) {
@@ -184,6 +192,35 @@ router.get('/briefing', async (req, res) => {
     balanceDue: Math.round(balanceDue * 100) / 100,
     lastVisitSummary,
   });
+});
+
+// ---- This owner's bills ----
+// Everything unpaid (oldest first), plus the 24 most recently paid. Paying happens on the
+// same /pay/:id page the invoice emails link to; payUrl is null when there's no way to pay
+// this one online.
+router.get('/bills', (req, res) => {
+  const bills = ownerBills(req.session.ownerId);
+  const view = (i) => {
+    const property = i.customerId ? store.getById('customers', i.customerId) : null;
+    return {
+      id: i.id,
+      amount: Number(i.amount) || 0,
+      amountPaid: i.status === 'paid' ? Number(i.amount) || 0 : Number(i.waveAmountPaid) || 0,
+      status: i.status,
+      issuedDate: i.issuedDate || '',
+      dueDate: i.dueDate || '',
+      paidDate: i.paidAt ? businessDate(new Date(i.paidAt)) : '',
+      propertyName: property ? property.name : '',
+      description: invoiceDescription(i),
+      payUrl: i.status !== 'paid' && (stripe.isConfigured() || i.waveViewUrl) ? `/pay/${i.id}` : null,
+    };
+  };
+  const unpaid = bills.filter((i) => i.status !== 'paid' && Number(i.amount) > 0)
+    .sort((a, b) => (a.dueDate || a.issuedDate || '').localeCompare(b.dueDate || b.issuedDate || '') || a.id - b.id);
+  const paid = bills.filter((i) => i.status === 'paid')
+    .sort((a, b) => (b.paidAt || b.issuedDate || '').localeCompare(a.paidAt || a.issuedDate || '') || b.id - a.id)
+    .slice(0, 24);
+  res.json({ today: businessDate(), unpaid: unpaid.map(view), paid: paid.map(view) });
 });
 
 // ---- This owner's properties ----

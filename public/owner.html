@@ -218,6 +218,7 @@
           <button class="owner-tab-btn active" data-tab="overview">Home</button>
           <button class="owner-tab-btn" data-tab="visits">Services</button>
           <button class="owner-tab-btn" data-tab="svccal">Schedule</button>
+          <button class="owner-tab-btn" data-tab="bills">Bills <span id="unpaidBillsBadge" class="tab-count hidden"></span></button>
           <button class="owner-tab-btn hidden" id="calendarTabBtn" data-tab="calendar">Guest bookings</button>
           <button class="owner-tab-btn" data-tab="requests">Requests <span id="pendingRequestsBadge" class="tab-count hidden"></span></button>
         </nav>
@@ -339,6 +340,17 @@
           <h2>Upcoming services</h2>
           <p class="portal-sub">The hot tub services already on the calendar for your properties.</p>
           <div id="visitsList"></div>
+        </div>
+
+        <!-- Bills -->
+        <div id="tab-bills" class="owner-tab-panel hidden">
+          <h2>Bills</h2>
+          <p class="portal-sub" id="billsTotal"></p>
+          <div id="billsUnpaid"></div>
+          <div id="billsPaidWrap" class="hidden">
+            <h2 style="margin-top:24px;">Paid</h2>
+            <div id="billsPaid"></div>
+          </div>
         </div>
 
         <!-- Service calendar -->
