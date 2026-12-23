@@ -186,6 +186,13 @@
         <button class="btn small" data-budget-reconnect="${c.id}">Reconnect</button>
       </div>`;
     });
+    const gap = B.summary && B.summary.missingCards;
+    if (gap) {
+      html += `<div class="budget-notice budget-notice-warn">
+        <span><strong>Card purchases are missing for ${esc(gap.year)}.</strong> There ${gap.firstDate === gap.lastDate ? 'is a card payment' : 'are card payments'} totaling ${money(gap.total)} (${esc(longDate(gap.firstDate))}${gap.firstDate === gap.lastDate ? '' : ` to ${esc(longDate(gap.lastDate))}`})${gap.cards.length ? ` for ${esc(gap.cards.join(' and '))}` : ''} with no matching purchases, so profit and taxes look too high.</span>
+        <button class="btn small" data-budget-open-import>Import card statement</button>
+      </div>`;
+    }
     $('budgetSetupNotice').innerHTML = html;
     $('budgetConnectBtn').disabled = !(s.plaidConfigured && s.tokenKeyConfigured);
     $('budgetConnectBtn').title = $('budgetConnectBtn').disabled ? 'Bank connections need to be set up on the server first' : '';
@@ -228,6 +235,13 @@
       ${s.uncategorizedCount ? `<div class="budget-pl-note">${money(s.uncategorizedAmount)} in ${s.uncategorizedCount} uncategorized transaction${s.uncategorizedCount === 1 ? '' : 's'} isn’t counted yet.</div>` : ''}`;
   }
 
+  // Only say "behind" once we know what's been paid; until then, ask.
+  function taxStatus(t) {
+    if (!t.paidEntered) return `<div class="budget-taxmini-warn">Add what you’ve paid for ${esc(t.year)}${t.assumptions.stateRatePct ? '' : ' and your state tax rate'} to see if you’re on track.</div>`;
+    return (t.behindBy > 0 ? `<div class="budget-taxmini-warn">About ${money(t.behindBy)} behind on payments so far</div>` : '')
+      + (t.assumptions.stateRatePct ? '' : '<div class="budget-taxmini-warn">State income tax isn’t included. Add your rate.</div>');
+  }
+
   function renderTaxMini() {
     const t = B.tax && B.tax.estimate;
     if (!t) { $('budgetTaxMini').innerHTML = ''; return; }
@@ -237,7 +251,7 @@
       ${t.annualTotal > 0 ? `
         <div class="budget-taxmini-amt">${money(t.quarterlyPayment)}<span>per quarter</span></div>
         <div class="budget-taxmini-sub">${next ? `Next payment due <b>${esc(longDate(next.due))}</b> (Q${next.quarter})` : 'All four payments for this year are past due dates.'}</div>
-        ${t.behindBy > 0 ? `<div class="budget-taxmini-warn">About ${money(t.behindBy)} behind on payments so far</div>` : ''}
+        ${taxStatus(t)}
         <div class="budget-taxmini-sub">${money(t.annualTotal)} estimated for the year (${t.effectiveRatePct}% of projected profit)</div>`
         : '<div class="budget-taxmini-sub">No estimated tax yet — the business hasn’t shown a profit this year.</div>'}
       <button class="btn small" data-goto-view="taxes">See tax details</button>`;
@@ -372,9 +386,18 @@
     }).join('');
   }
 
+  // Business spending only counts once it has a category, so ask for one.
+  function needsCategory(category, use, select) {
+    if (category !== 'uncategorized' || use === 'personal') return false;
+    alert('Pick a category first. Business charges aren’t counted until they have one.');
+    select.focus();
+    return true;
+  }
+
   async function applyStore(card, use) {
     const key = card.dataset.store;
     const category = card.querySelector('[data-store-cat]').value;
+    if (needsCategory(category, use, card.querySelector('[data-store-cat]'))) return;
     card.classList.add('leaving');
     try {
       await api('/api/budget/review/group', { method: 'POST', body: JSON.stringify({ key, category, use, remember: true }) });
@@ -452,6 +475,7 @@
     const card = document.querySelector(`[data-review-id="${id}"]`);
     const category = document.querySelector(`[data-review-cat="${id}"]`).value;
     const remember = document.querySelector(`[data-review-remember="${id}"]`).checked;
+    if (needsCategory(category, use, document.querySelector(`[data-review-cat="${id}"]`))) return;
     card.classList.add('leaving');
     try {
       const res = await api(`/api/budget/transactions/${id}`, {
@@ -500,7 +524,7 @@
               <span class="q">Q${d.quarter}</span><span class="when">Due ${esc(longDate(d.due))}<small>covers ${esc(d.covers)}</small></span>
               <span class="amt">${money(t.quarterlyPayment)}</span></li>`).join('')}
           </ul>
-          <div class="budget-taxmini-sub">Paid so far for ${esc(t.year)}: <b>${money(t.paidSoFar)}</b>${t.behindBy > 0 ? ` · <span class="budget-warn-text">about ${money(t.behindBy)} behind</span>` : ''}</div>
+          <div class="budget-taxmini-sub">Paid so far for ${esc(t.year)}: <b>${t.paidEntered ? money(t.paidSoFar) : 'not entered yet'}</b>${t.behindBy > 0 ? ` · <span class="budget-warn-text">about ${money(t.behindBy)} behind</span>` : ''}</div>
           <p class="portal-hint" style="margin:8px 0 0;">Pay federal estimates at <a href="https://www.irs.gov/payments" target="_blank" rel="noopener">irs.gov/payments</a>, then record what you paid below.</p>
         </div>
       </div>
@@ -517,11 +541,11 @@
           <label>Other yearly income <small>e.g. a spouse’s or W-2 wages</small>
             <input type="number" name="otherIncome" min="0" step="any" inputmode="decimal" value="${st.otherIncome || ''}" placeholder="0" />
           </label>
-          <label>State income tax rate <small>% — ask your accountant</small>
+          <label>State income tax rate <small>%, Oregon’s main bracket is 8.75%. Ask your accountant</small>
             <input type="number" name="stateRate" min="0" max="20" step="any" inputmode="decimal" value="${st.stateRate || ''}" placeholder="0" />
           </label>
           <label>Estimated tax paid for ${esc(t.year)} <small>federal + state so far</small>
-            <input type="number" name="paidSoFar" min="0" step="any" inputmode="decimal" value="${paid || ''}" placeholder="0" />
+            <input type="number" name="paidSoFar" min="0" step="any" inputmode="decimal" value="${t.paidEntered ? paid : ''}" placeholder="0" />
           </label>
           <div class="budget-tax-form-actions"><button class="btn primary" type="submit">Update estimate</button><span id="budgetTaxSaved" class="portal-hint" style="margin:0;"></span></div>
         </form>
@@ -960,22 +984,26 @@
     };
   });
 
+  $('budgetSetupNotice').addEventListener('click', (e) => {
+    if (e.target.closest('[data-budget-open-import]')) $('budgetImportBtn').click();
+  });
+
   $('budgetImportBtn').addEventListener('click', () => {
-    const csvAccounts = B.status.accounts.filter((a) => !a.connectionId);
     openModal('Import a bank statement', `
-      <p class="portal-hint" style="margin:0 0 12px;">In your bank’s website, download your transactions as a <strong>CSV</strong> file, then choose it here. Transactions you’ve already imported are skipped.</p>
+      <p class="portal-hint" style="margin:0 0 12px;">In your bank’s website, download your transactions as a <strong>CSV</strong> file, then choose it here. Transactions that are already here, from an earlier import or from your connected bank, are skipped.</p>
       <label>CSV file <input type="file" id="budgetCsvFile" accept=".csv,text/csv" /></label>
       <label>Which account is this?
         <select id="budgetCsvAccount">
           <option value="">A new account…</option>
-          ${csvAccounts.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}
+          ${B.status.accounts.map((a) => `<option value="${a.id}">${esc(a.name)}${a.mask ? ` ••${esc(a.mask)}` : ''}</option>`).join('')}
         </select>
       </label>
       <label id="budgetCsvNewWrap">Name it <input type="text" id="budgetCsvNewName" placeholder="e.g. Business checking" /></label>
+      <label class="budget-check" id="budgetCsvCardWrap"><input type="checkbox" id="budgetCsvCard" /> This is a credit card</label>
       <label class="budget-check"><input type="checkbox" id="budgetCsvNeg" checked /> Purchases show as negative numbers in this file (most banks)</label>
       <div id="budgetCsvResult" class="portal-hint" style="margin:10px 0 0;"></div>
       <div class="modal-actions"><button class="btn" id="budgetCsvCancel">Cancel</button><button class="btn primary" id="budgetCsvGo">Import</button></div>`);
-    $('budgetCsvAccount').onchange = () => { $('budgetCsvNewWrap').style.display = $('budgetCsvAccount').value ? 'none' : ''; };
+    $('budgetCsvAccount').onchange = () => { ['budgetCsvNewWrap', 'budgetCsvCardWrap'].forEach((id) => { $(id).style.display = $('budgetCsvAccount').value ? 'none' : ''; }); };
     $('budgetCsvCancel').onclick = closeModal;
     $('budgetCsvGo').onclick = async () => {
       const file = $('budgetCsvFile').files[0];
@@ -990,12 +1018,14 @@
             csvText: await file.text(),
             accountId: $('budgetCsvAccount').value || null,
             newAccountName: $('budgetCsvNewName').value,
+            newAccountIsCard: $('budgetCsvCard').checked,
             moneyOutIsNegative: $('budgetCsvNeg').checked,
           }),
         });
         $('budgetCsvResult').textContent = `Imported ${res.added} transaction${res.added === 1 ? '' : 's'}`
-          + (res.duplicates ? `, skipped ${res.duplicates} already imported` : '')
-          + (res.skipped ? `, ${res.skipped} row${res.skipped === 1 ? '' : 's'} couldn’t be read` : '') + '.';
+          + (res.duplicates ? `, skipped ${res.duplicates} already here` : '')
+          + (res.skipped ? `, ${res.skipped} row${res.skipped === 1 ? '' : 's'} couldn’t be read` : '') + '.'
+          + (res.cardPayments ? ` ${res.cardPayments} card payment${res.cardPayments === 1 ? '' : 's'} left out of income and spending.` : '');
         btn.textContent = 'Done';
         btn.disabled = false;
         btn.onclick = () => { closeModal(); loadBudgetTab(); };

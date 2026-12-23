@@ -84,7 +84,7 @@
 
   function renderForecast(f) {
     const alert = !f.hasBalance ? '' : f.alert
-      ? `<div class="bi-alert bad"><b>Heads up:</b> the balance is projected to drop below your ${usd(f.threshold)} alert around <b>${dateLabel(f.alert.date, { weekday: 'short', month: 'short', day: 'numeric' })}</b> (${usd(f.alert.balance)}).</div>`
+      ? `<div class="bi-alert bad"><b>Heads up:</b> the balance is projected to drop below your ${usd(f.threshold)} alert around <b>${dateLabel(f.alert.date, { weekday: 'short', month: 'short', day: 'numeric' })}</b> (${usd(f.alert.balance)}).${f.parts.transfers ? ` This assumes you keep moving about ${usd(-f.parts.transfers / f.days * 30)} a month to other accounts.` : ''}</div>`
       : `<div class="bi-alert ok">Cash looks healthy: the balance stays above your ${usd(f.threshold)} alert for the next ${f.days} days.</div>`;
     $('biForecast').innerHTML = `
       ${!f.hasBalance ? '<div class="bi-alert">No connected checking or savings balance yet, so this starts from $0 and shows the <b>change</b> in cash. Connect the business bank for a real balance.</div>' : ''}
@@ -93,24 +93,38 @@
         ${kpi('Cash now', usd(f.startingCash), f.cardsOwed ? `${usd(f.cardsOwed)} owed on cards` : 'Checking + savings')}
         ${kpi(`In ${f.days} days`, usd(f.endingCash), `${f.endingCash >= f.startingCash ? '▲' : '▼'} ${usd(Math.abs(f.endingCash - f.startingCash))}`, f.endingCash >= f.startingCash ? 'up' : 'down')}
         ${kpi('Lowest point', usd(f.lowPoint.balance), dateLabel(f.lowPoint.date, { weekday: 'short', month: 'short', day: 'numeric' }), f.lowPoint.balance < f.threshold ? 'down' : '')}
-        ${kpi('Expected in / out', `${short(f.expectedIn)} <span class="bi-dim">/</span> ${short(f.expectedOut)}`, `${usd(f.dailyVariable + (f.dailyLabor || 0))}/day everyday costs`)}
+        ${kpi('Expected in / out', `${short(f.expectedIn)} <span class="bi-dim">/</span> ${short(f.expectedOut)}`, `${usd(f.dailyVariable + (f.dailyLabor || 0) + (f.dailyMissingCard || 0))}/day everyday costs`)}
       </div>
       <div class="bi-panel">
         <div class="bi-head"><h3 class="surface-subheading">Projected bank balance</h3>
           <div class="bi-seg">${[30, 60, 90].map((d) => `<button class="${d === f.days ? 'on' : ''}" data-bi-days="${d}">${d} days</button>`).join('')}</div></div>
         ${forecastChart(f)}
-        <p class="bi-note">Built from your recurring bills, unpaid invoices on their due dates, booked jobs (paid about a week after the visit), your average everyday spending${f.dailyLabor ? ' and technician pay from timesheets' : ''}. A forecast, not a promise.</p>
+        <p class="bi-note">Based on your last 90 days plus what’s booked and billed. A forecast, not a promise.</p>
       </div>
       <div class="bi-grid">
         <div class="bi-panel"><div class="bi-head"><h3 class="surface-subheading">Next 3 weeks</h3></div>
-          ${f.upcoming.length ? `<div class="bi-list">${f.upcoming.map((e) => `<div class="bi-row"><span class="bi-date">${dateLabel(e.date)}</span><span class="bi-name">${esc(e.label)}<small>${e.kind === 'bill' ? 'Recurring bill' : e.kind === 'invoice' ? 'Invoice due' : 'Booked job'}</small></span><span class="bi-amt ${e.amount < 0 ? 'out' : 'in'}">${e.amount < 0 ? '' : '+'}${usd(e.amount, true)}</span></div>`).join('')}</div>` : '<div class="empty-state">Nothing scheduled in the next 3 weeks.</div>'}
+          ${f.upcoming.length ? `<div class="bi-list">${f.upcoming.map((e) => `<div class="bi-row"><span class="bi-date">${dateLabel(e.date)}</span><span class="bi-name">${esc(e.label)}<small>${e.kind === 'bill' ? 'Recurring bill' : e.kind === 'invoice' ? (e.late ? 'Overdue invoice, date is a guess' : 'Invoice due') : e.kind === 'tax' ? 'Tax estimate' : 'Booked job'}</small></span><span class="bi-amt ${e.amount < 0 ? 'out' : 'in'}">${e.amount < 0 ? '' : '+'}${usd(e.amount, true)}</span></div>`).join('')}</div>` : '<div class="empty-state">Nothing scheduled in the next 3 weeks.</div>'}
         </div>
-        <div class="bi-panel"><div class="bi-head"><h3 class="surface-subheading">Low-balance alert</h3></div>
+        <div class="bi-panel"><div class="bi-head"><h3 class="surface-subheading">What’s included</h3></div>
+          <div class="bi-list">${[
+            ['Invoices already sent', f.parts.billed], ['Booked jobs', f.parts.booked], ['Other customer payments, at your usual pace', f.parts.otherIncome],
+            ['Everyday costs', f.parts.everyday], ['Card spending without recorded purchases', f.parts.missingCard], ['Recurring bills', f.parts.bills],
+            ['Transfers to your other accounts', f.parts.transfers], ['Estimated taxes', f.parts.taxes],
+          ].filter(([, v]) => v).map(([label, v]) => `<div class="bi-row"><span class="bi-name">${label}</span><span class="bi-amt ${v < 0 ? 'out' : 'in'}">${v < 0 ? '' : '+'}${usd(v)}</span></div>`).join('')}</div>
+          ${f.notCounted.count ? `<p class="bi-note">Not counted: ${f.notCounted.count} invoice${f.notCounted.count === 1 ? '' : 's'} more than 90 days late (${usd(f.notCounted.total)}).</p>` : ''}
+          <label class="budget-check"><input type="checkbox" data-bi-include="includeTransfers" ${f.includeTransfers ? 'checked' : ''} /> Include transfers to other accounts</label>
+          <label class="budget-check"><input type="checkbox" data-bi-include="includeTaxes" ${f.includeTaxes ? 'checked' : ''} /> Include estimated taxes (uncheck if you pay them from another account)</label>
+          <div class="bi-head" style="margin-top:16px"><h3 class="surface-subheading">Low-balance alert</h3></div>
           <p class="bi-note" style="margin-top:0">Warn me when cash is projected to drop below:</p>
           <form class="bi-inline" id="biAlertForm"><input type="number" min="0" step="any" name="v" value="${f.threshold}" inputmode="decimal" /><button class="btn primary" type="submit">Save</button></form>
         </div>
       </div>`;
     $('biForecast').querySelectorAll('[data-bi-days]').forEach((b) => b.addEventListener('click', () => { state.forecastDays = Number(b.dataset.biDays); loadForecast(); }));
+    $('biForecast').querySelectorAll('[data-bi-include]').forEach((c) => c.addEventListener('change', async () => {
+      try {
+        renderForecast(await api('/api/budget/forecast-settings?days=' + state.forecastDays, { method: 'PUT', body: JSON.stringify({ [c.dataset.biInclude]: c.checked }) }));
+      } catch (err) { alert(err.message); }
+    }));
     $('biAlertForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
