@@ -11,7 +11,15 @@ const { sendPaymentReceipt, propertyReference } = require('../lib/receipt');
 const { buildInvoicePdf, pdfDocToBuffer } = require('../lib/invoicePdf');
 const stripe = require('../lib/stripeClient');
 const { businessDate, businessDateDaysAgo } = require('../lib/timezone');
+const { payLinkFor } = require('../lib/payToken');
 const router = express.Router();
+
+// The invoice's public pay link (random token — see lib/payToken.js), for "View" in the dashboard.
+router.get('/:id/pay-link', (req, res) => {
+  const invoice = store.getById('invoices', req.params.id);
+  if (!invoice) return res.status(404).json({ error: 'Invoice not found' });
+  res.json({ url: payLinkFor(`${req.protocol}://${req.get('host')}`, invoice) });
+});
 
 function money(n) {
   return '$' + Number(n || 0).toFixed(2);
@@ -383,7 +391,7 @@ router.post('/:id/email', async (req, res) => {
   }
 
   const origin = `${req.protocol}://${req.get('host')}`;
-  const payLink = `${origin}/pay/${invoice.id}`;
+  const payLink = payLinkFor(origin, invoice);
   const description = invoiceDescription(invoice);
   const dueLine = invoice.dueDate ? ` It's due ${invoice.dueDate}.` : '';
 
@@ -460,7 +468,7 @@ router.post('/:id/send-nudge', async (req, res) => {
   });
 
   const origin = `${req.protocol}://${req.get('host')}`;
-  const payLink = `${origin}/pay/${invoice.id}`;
+  const payLink = payLinkFor(origin, invoice);
   const text = `${nudge.text}\n\nA PDF copy of the invoice is attached. View and pay online any time here: ${payLink}\n\nHigh Desert Spa Service`;
 
   // Same attached-invoice-PDF treatment as the plain /:id/email send above — a

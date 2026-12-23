@@ -36,13 +36,43 @@ const store = require('./lib/store');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-if (!process.env.SESSION_SECRET) {
-  console.warn(
-    'Warning: SESSION_SECRET is not set. Using a built-in fallback, which is fine for local ' +
-    'testing but should NOT be used in production — set SESSION_SECRET as an environment ' +
-    'variable on your host (e.g. Render) so login sessions are signed with a private key.'
-  );
+// Render sets RENDER=true on its services; NODE_ENV=production also counts.
+const IS_PRODUCTION = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
+
+// The session cookie is signed with SESSION_SECRET. This repo is public, so a
+// hard-coded fallback secret would let anyone forge an admin login cookie. In
+// production with no SESSION_SECRET we use a random secret per boot instead (everyone
+// has to log in again after each restart/deploy, but nobody can forge a cookie).
+let sessionSecret = process.env.SESSION_SECRET;
+if (!sessionSecret) {
+  if (IS_PRODUCTION) {
+    sessionSecret = require('crypto').randomBytes(32).toString('hex');
+    console.error(
+      'SECURITY: SESSION_SECRET is not set. Using a random per-boot secret, so logins reset on every ' +
+      'restart. Set SESSION_SECRET (a long random string) in the Render environment.'
+    );
+  } else {
+    sessionSecret = 'highdesert-dev-only-fallback-secret-change-me';
+    console.warn('Warning: SESSION_SECRET is not set — using a local-development fallback.');
+  }
 }
+
+// Render terminates HTTPS at its proxy; trust one hop so req.ip is the visitor's IP
+// (used by rate limiting) and req.protocol is https (secure cookies, pay links).
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+// Basic security headers. No full Content-Security-Policy yet — the dashboard relies on
+// inline onclick handlers, which a strict CSP would block.
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
+  // same-origin: pay-link tokens in the URL never leak to Stripe/Wave/other sites.
+  res.setHeader('Referrer-Policy', 'same-origin');
+  if (IS_PRODUCTION) res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
+  next();
+});
 
 // Stripe webhook needs the exact raw request body to verify its signature, so it's
 // registered here — before the global JSON body parser would consume/parse it.
@@ -51,10 +81,11 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), strip
 app.use(bodyParser.json({ limit: '10mb' })); // photo uploads are sent as base64 JSON
 app.use(cookieSession({
   name: 'cw_session',
-  secret: process.env.SESSION_SECRET || 'highdesert-dev-only-fallback-secret-change-me',
+  secret: sessionSecret,
   maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
   httpOnly: true,
   sameSite: 'lax',
+  secure: IS_PRODUCTION, // only ever sent over HTTPS in production
 }));
 // no-cache on the app's own JS/CSS/HTML so a fresh deploy is never masked by a
 // browser (or an intermediate CDN) serving a stale cached copy of a page's script —
@@ -66,7 +97,12 @@ app.use(express.static(path.join(__dirname, 'public'), {
     }
   },
 }));
-app.use('/uploads', express.static(path.join(__dirname, 'data', 'uploads')));
+// Job photos: only image files are ever served from here (lib/uploads.js only saves
+// jpg/png/webp/gif), so nothing uploaded can run as a page on our origin.
+app.use('/uploads', (req, res, next) => {
+  if (!/\.(jpe?g|png|webp|gif)$/i.test(req.path)) return res.status(404).end();
+  next();
+}, express.static(path.join(__dirname, 'data', 'uploads'), { dotfiles: 'deny', index: false }));
 
 // Admin login (public — the login/setup screen itself has to be reachable without a session)
 app.use('/api/admin-auth', adminAuthRouter);
@@ -106,6 +142,24 @@ app.use('/api/pay', payRouter);
 app.get('/pay/:id', (req, res) => res.sendFile(path.join(__dirname, 'public', 'pay.html')));
 
 app.get('/healthz', (req, res) => res.json({ ok: true }));
+
+// Unknown API routes get JSON, not Express's HTML page.
+app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+
+// Last-resort error handler: log the details server-side, never send stack traces or
+// internal error text to the browser (Express's default handler does when NODE_ENV
+// isn't 'production', which Render doesn't set on its own).
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) console.error(`[error] ${req.method} ${req.path}:`, err.stack || err.message);
+  if (res.headersSent) return;
+  let message = 'Something went wrong. Please try again.';
+  if (err.type === 'entity.too.large') message = 'That upload is too large.';
+  else if (err.type === 'entity.parse.failed') message = 'Invalid request.';
+  else if (status < 500) message = 'Invalid request.';
+  res.status(status >= 400 && status < 600 ? status : 500).json({ error: message });
+});
 
 app.listen(PORT, () => {
   console.log(`High Desert Spa Service running at http://localhost:${PORT}`);

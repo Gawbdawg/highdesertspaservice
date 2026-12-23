@@ -4,6 +4,7 @@ const { checkPassword, hashPassword, sanitizeOwner, requireAdminAuth } = require
 const { requestLoginCode, verifyLoginCode } = require('../lib/emailLogin');
 const { notifyAdminNewAccount } = require('../lib/notifications');
 const stripe = require('../lib/stripeClient');
+const { limits } = require('../lib/rateLimit');
 const router = express.Router();
 
 // Lets a brand-new property owner create their own account instead of waiting on the
@@ -14,7 +15,7 @@ const router = express.Router();
 // signing up again with an email that's already on file — including accounts the
 // admin bulk-created with no password yet — and points them at the email+code login
 // instead, since that already works for a passwordless account.
-router.post('/signup', (req, res) => {
+router.post('/signup', limits.signup, (req, res) => {
   const { name, email, phone, username, password } = req.body;
   if (!name || !name.trim()) return res.status(400).json({ error: 'Name is required' });
   if (!email || !email.trim()) return res.status(400).json({ error: 'Email is required' });
@@ -63,7 +64,7 @@ router.post('/signup', (req, res) => {
   res.status(201).json({ ...sanitizeOwner(owner), viaAdminView: false });
 });
 
-router.post('/login', (req, res) => {
+router.post('/login', limits.login, (req, res) => {
   const { username, password } = req.body;
   if (!username || !password) {
     return res.status(400).json({ error: 'Username and password are required' });
@@ -82,7 +83,7 @@ router.post('/login', (req, res) => {
 // ---- Email + code login (no password needed — most owner accounts are bulk-created
 // from a contact list and never had one set) ----
 
-router.post('/request-code', async (req, res) => {
+router.post('/request-code', limits.sendCode, async (req, res) => {
   const { email } = req.body;
   if (!email || !email.trim()) return res.status(400).json({ error: 'Email is required' });
   try {
@@ -108,7 +109,7 @@ router.post('/request-code', async (req, res) => {
   });
 });
 
-router.post('/verify-code', (req, res) => {
+router.post('/verify-code', limits.verifyCode, (req, res) => {
   const { email, code } = req.body;
   if (!email || !code) return res.status(400).json({ error: 'Email and code are required' });
   const owner = verifyLoginCode('owners', email, code);
@@ -123,7 +124,7 @@ router.post('/verify-code', (req, res) => {
 // (routes/ownerPortal.js PUT /account) — that endpoint requires the CURRENT password
 // when one is already set, which is exactly what an owner who forgot their password
 // doesn't have. Here, a verified code IS the proof of identity instead.
-router.post('/request-password-reset', async (req, res) => {
+router.post('/request-password-reset', limits.sendCode, async (req, res) => {
   const { email } = req.body;
   if (!email || !email.trim()) return res.status(400).json({ error: 'Email is required' });
   try {
@@ -140,7 +141,7 @@ router.post('/request-password-reset', async (req, res) => {
   res.json({ sent: true, message: "If that email is on file, we've sent a password reset code." });
 });
 
-router.post('/reset-password', (req, res) => {
+router.post('/reset-password', limits.verifyCode, (req, res) => {
   const { email, code, newPassword } = req.body;
   if (!email || !code || !newPassword) {
     return res.status(400).json({ error: 'Email, code, and a new password are required' });
